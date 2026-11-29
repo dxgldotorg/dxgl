@@ -371,8 +371,8 @@ Valid settings:
 0 - Enables dithering when requested by the application except when in a
     true-color mode.
 1 - Disables dithering at all times.
-2 - Always enables dithering for low color modes.
-3 - Enables dithering per application, for all modes.
+2 - Enables dithering per application, for all modes.
+3 - Always enables dithering for low color modes.
 4 - Always enables dithering, for all modes.
 
 Member vsync
