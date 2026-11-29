@@ -13,6 +13,9 @@
     <Page Include="SettingsExpanderControl.xaml">
       <Filter>XAML Files</Filter>
     </Page>
+    <Page Include="EffectsPage.xaml">
+      <Filter>XAML Files</Filter>
+    </Page>
   </ItemGroup>
   <ItemGroup>
     <Midl Include="MainWindow.idl" />

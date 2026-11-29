@@ -49,6 +49,10 @@ namespace winrt::dxglcfg_winui::implementation
         {
             RootFrame().Navigate(xaml_typename<dxglcfg_winui::DisplayPage>());
         }
+        else if (name == L"TabEffects")
+        {
+            RootFrame().Navigate(xaml_typename<dxglcfg_winui::EffectsPage>());
+        }
         else
         {
             RootFrame().Content(nullptr);
