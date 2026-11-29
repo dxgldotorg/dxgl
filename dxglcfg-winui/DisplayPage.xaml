@@ -10,7 +10,7 @@
     
     This library is distributed in the hope that it will be useul,
     but WITHOUT ANY WARRANTY; without even the implied warrant of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See theGNU
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
     Lesser General Public License for more detals.
     
     You should have received a copy of the GNU Lesser General Pulic
@@ -44,7 +44,7 @@
             VerticalScrollBarVisibility="Auto"
             VerticalScrollMode="Auto">
             <Border>
-                <StackPanel Spacing="4" Margin="0,0,0,36">
+                <StackPanel Margin="0,0,0,36" Spacing="4">
                     <StackPanel.ChildrenTransitions>
                         <RepositionThemeTransition />
                     </StackPanel.ChildrenTransitions>
@@ -98,8 +98,8 @@
                             HorizontalContentAlignment="Left">
                             <DropDownButton.Flyout>
                                 <MenuFlyout Placement="Bottom">
-                                    <ToggleMenuFlyoutItem Name="dxglcfg_AddModes_1" Text="Common low resolutions" IsChecked="True"/>
-                                    <ToggleMenuFlyoutItem Name="dxglcfg_AddModes_128" Text="Common SVGA resolutions" IsChecked="True"/>
+                                    <ToggleMenuFlyoutItem Name="dxglcfg_AddModes_1" Text="Common low resolutions" />
+                                    <ToggleMenuFlyoutItem Name="dxglcfg_AddModes_128" Text="Common SVGA resolutions" />
                                     <ToggleMenuFlyoutItem Name="dxglcfg_AddModes_2" Text="Uncommon low resolutions" />
                                     <ToggleMenuFlyoutItem Name="dxglcfg_AddModes_4" Text="Uncommon SD resolutions" />
                                     <ToggleMenuFlyoutItem Name="dxglcfg_AddModes_8" Text="High Definition resolutions" />
@@ -111,7 +111,10 @@
                         </DropDownButton>
                     </local:SettingsCardControl>
                     <local:SettingsCardControl Description="Override the aspect ratio of the display." Header="Screen aspect ratio">
-                        <ComboBox Name="dxglcfg_aspect" Width="100" IsEditable="True">
+                        <ComboBox
+                            Name="dxglcfg_aspect"
+                            Width="100"
+                            IsEditable="True">
                             <ComboBoxItem Content="Default" />
                             <ComboBoxItem Content="4:3" />
                             <ComboBoxItem Content="16:10" />
@@ -154,7 +157,10 @@
                         </ComboBox>
                     </local:SettingsCardControl>
                     <local:SettingsCardControl Description="Overrides the scaling of windowed mode DirectDraw applications." Header="Windowed mode scaling">
-                        <ComboBox Name="dxglcfg_WindowScale" Width="100" IsEditable="True">
+                        <ComboBox
+                            Name="dxglcfg_WindowScale"
+                            Width="100"
+                            IsEditable="True">
                             <ComboBoxItem Content="1x" />
                             <ComboBoxItem Content="2x" />
                             <ComboBoxItem Content="3x" />
@@ -195,7 +201,10 @@
                         </StackPanel>
                     </local:SettingsCardControl>
                     <local:SettingsCardControl Description="Select the custom display resolution" Header="Custom resolution">
-                        <ComboBox Name="dxglcfg_CustomResolution" Width="200" IsEditable="True" />
+                        <ComboBox
+                            Name="dxglcfg_CustomResolution"
+                            Width="200"
+                            IsEditable="True" />
                     </local:SettingsCardControl>
                 </StackPanel>
             </Border>

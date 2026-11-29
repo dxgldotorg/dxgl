@@ -24,7 +24,6 @@
 #include <winrt/Windows.UI.Xaml.Interop.h>
 
 #include "dxglcfg-winui.h"
-#include "DisplayPage.xaml.h"
 
 using namespace winrt;
 using namespace Microsoft::UI::Xaml;
@@ -52,6 +51,10 @@ namespace winrt::dxglcfg_winui::implementation
         else if (name == L"TabEffects")
         {
             RootFrame().Navigate(xaml_typename<dxglcfg_winui::EffectsPage>());
+        }
+        else if (name == L"Tab3DGraphics")
+        {
+            RootFrame().Navigate(xaml_typename<dxglcfg_winui::Graphics3DPage>());
         }
         else
         {
