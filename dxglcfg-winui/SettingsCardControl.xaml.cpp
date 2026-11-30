@@ -28,8 +28,7 @@ using namespace Microsoft::UI::Xaml::Controls;
 namespace winrt::dxglcfg_winui::implementation
 {
     SettingsCardControl::SettingsCardControl()
-    {
-    }
+    {}
 
     hstring SettingsCardControl::Header()
     {
@@ -43,8 +42,8 @@ namespace winrt::dxglcfg_winui::implementation
     {
         static DependencyProperty headerproperty =
             DependencyProperty::Register(L"Header", xaml_typename<hstring>(),
-            xaml_typename<dxglcfg_winui::SettingsCardControl>(),
-            PropertyMetadata(box_value(L"")));
+                xaml_typename<dxglcfg_winui::SettingsCardControl>(),
+                PropertyMetadata(box_value(L"")));
         return headerproperty;
     }
 
@@ -60,9 +59,27 @@ namespace winrt::dxglcfg_winui::implementation
     {
         static DependencyProperty descriptionproperty =
             DependencyProperty::Register(L"Description", xaml_typename<hstring>(),
-            xaml_typename<dxglcfg_winui::SettingsCardControl>(),
-            PropertyMetadata(box_value(L"")));
+                xaml_typename<dxglcfg_winui::SettingsCardControl>(),
+                PropertyMetadata(box_value(L"")));
         return descriptionproperty;
+    }
+
+    Microsoft::UI::Xaml::VerticalAlignment SettingsCardControl::HeaderVerticalAlignment()
+    {
+        return unbox_value<Microsoft::UI::Xaml::VerticalAlignment>(GetValue(HeaderVerticalAlignmentProperty()));
+    }
+    void SettingsCardControl::HeaderVerticalAlignment(Microsoft::UI::Xaml::VerticalAlignment value)
+    {
+        SetValue(HeaderVerticalAlignmentProperty(), box_value(value));
+    }
+    DependencyProperty SettingsCardControl::HeaderVerticalAlignmentProperty()
+    {
+        static DependencyProperty verticalalignmentproperty =
+            DependencyProperty::Register(L"HeaderVerticalAlignmnent",
+                xaml_typename<Microsoft::UI::Xaml::VerticalAlignment>(),
+                xaml_typename<dxglcfg_winui::SettingsCardControl>(),
+                PropertyMetadata(box_value(Microsoft::UI::Xaml::VerticalAlignment::Center)));
+        return verticalalignmentproperty;
     }
 
     IconElement SettingsCardControl::HeaderIcon()

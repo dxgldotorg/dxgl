@@ -25,6 +25,7 @@ namespace dxglcfg_winui
 
         String Header;
         String Description;
+        Microsoft.UI.Xaml.VerticalAlignment HeaderVerticalAlignment;
         Microsoft.UI.Xaml.Controls.IconElement HeaderIcon;
         IInspectable HeaderContent;
         IInspectable ExpandableContent;
@@ -32,6 +33,7 @@ namespace dxglcfg_winui
 
         static Microsoft.UI.Xaml.DependencyProperty HeaderProperty{ get; };
         static Microsoft.UI.Xaml.DependencyProperty DescriptionProperty{ get; };
+        static Microsoft.UI.Xaml.DependencyProperty HeaderVerticalAlignmentProperty{ get; };
         static Microsoft.UI.Xaml.DependencyProperty HeaderIconProperty{ get; };
         static Microsoft.UI.Xaml.DependencyProperty HeaderContentProperty{ get; };
         static Microsoft.UI.Xaml.DependencyProperty ExpandableContentProperty{ get; };

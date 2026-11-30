@@ -1,4 +1,23 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!--
+    DXGL
+    Copyright (C) 2026 William Feely
+    
+    This library is free software; you can redistribute it an/or
+    modify it under the terms of the GNU Lesser General Pulic
+    License as published by the Free Software Foundation; eiher
+    version 2.1 of the License, or (at your option) any later verson.
+    7
+    This library is distributed in the hope that it will be useul,
+    but WITHOUT ANY WARRANTY; without even the implied warrant of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+    Lesser General Public License for more detals.
+    
+    You should have received a copy of the GNU Lesser General Pulic
+    License along with this library; if not, write to the Free Softare
+    Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+-->
+
 <Application
     x:Class="dxglcfg_winui.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -8,9 +27,118 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
-                <!--  Other merged dictionaries here  -->
             </ResourceDictionary.MergedDictionaries>
-            <!--  Other app resources here  -->
+            <Style x:Key="TransparentToggleButtonStyle" TargetType="ToggleButton">
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Grid
+                                x:Name="RootGrid"
+                                Background="Transparent"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                                <ContentPresenter
+                                    x:Name="ContentPresenter"
+                                    Padding="{TemplateBinding Padding}"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}" />
+                                <FontIcon
+                                    x:Name="TemplateChevronIcon"
+                                    VerticalAlignment="Center"
+                                    FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                    FontSize="12"
+                                    Glyph="&#xE0E5;"
+                                    RenderTransformOrigin="0.5,0.5">
+                                    <FontIcon.RenderTransform>
+                                        <RotateTransform x:Name="ChevronTransform" Angle="0" />
+                                    </FontIcon.RenderTransform>
+                                </FontIcon>
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="{ThemeResource ToggleButtonBackgroundPointerOver}" />
+                                                <Setter Target="RootGrid.BorderBrush" Value="Transparent" />
+                                            </VisualState.Setters>
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="ChevronTransform"
+                                                    Storyboard.TargetProperty="Angle"
+                                                    To="0"
+                                                    Duration="0:0:0.2" />
+                                            </Storyboard>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="{ThemeResource ToggleButtonBackgroundPressed}" />
+                                                <Setter Target="RootGrid.BorderBrush" Value="Transparent" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled" />
+                                        <VisualState x:Name="Checked">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="Transparent" />
+                                                <Setter Target="RootGrid.BorderBrush" Value="Transparent" />
+                                            </VisualState.Setters>
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="ChevronTransform"
+                                                    Storyboard.TargetProperty="Angle"
+                                                    To="180"
+                                                    Duration="0:0:0.2" />
+                                            </Storyboard>
+                                        </VisualState>
+
+                                        <VisualState x:Name="CheckedPointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="{ThemeResource ToggleButtonBackgroundPointerOver}" />
+                                                <Setter Target="RootGrid.BorderBrush" Value="Transparent" />
+                                            </VisualState.Setters>
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="ChevronTransform"
+                                                    Storyboard.TargetProperty="Angle"
+                                                    To="180"
+                                                    Duration="0:0:0.2" />
+                                            </Storyboard>
+                                        </VisualState>
+
+                                        <VisualState x:Name="CheckedPressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="{ThemeResource ToggleButtonBackgroundPressed}" />
+                                                <Setter Target="RootGrid.BorderBrush" Value="Transparent" />
+                                            </VisualState.Setters>
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="ChevronTransform"
+                                                    Storyboard.TargetProperty="Angle"
+                                                    To="180"
+                                                    Duration="0:0:0.2" />
+                                            </Storyboard>
+                                        </VisualState>
+
+                                        <VisualState x:Name="Unchecked">
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="ChevronTransform"
+                                                    Storyboard.TargetProperty="Angle"
+                                                    To="0"
+                                                    Duration="0:0:0.2" />
+                                            </Storyboard>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
         </ResourceDictionary>
     </Application.Resources>
 </Application>

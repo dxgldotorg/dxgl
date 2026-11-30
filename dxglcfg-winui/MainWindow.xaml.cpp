@@ -56,6 +56,10 @@ namespace winrt::dxglcfg_winui::implementation
         {
             RootFrame().Navigate(xaml_typename<dxglcfg_winui::Graphics3DPage>());
         }
+        else if (name == L"TabAdvanced")
+        {
+            RootFrame().Navigate(xaml_typename<dxglcfg_winui::AdvancedPage>());
+        }
         else
         {
             RootFrame().Content(nullptr);

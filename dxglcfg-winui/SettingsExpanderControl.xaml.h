@@ -33,6 +33,10 @@ namespace winrt::dxglcfg_winui::implementation
         void Description(hstring const &valeu);
         static Microsoft::UI::Xaml::DependencyProperty DescriptionProperty();
 
+        Microsoft::UI::Xaml::VerticalAlignment HeaderVerticalAlignment();
+        void HeaderVerticalAlignment(Microsoft::UI::Xaml::VerticalAlignment value);
+        static Microsoft::UI::Xaml::DependencyProperty HeaderVerticalAlignmentProperty();
+
         Microsoft::UI::Xaml::Controls::IconElement HeaderIcon();
         void HeaderIcon(Microsoft::UI::Xaml::Controls::IconElement const &value);
         static Microsoft::UI::Xaml::DependencyProperty HeaderIconProperty();

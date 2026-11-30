@@ -68,6 +68,24 @@ namespace winrt::dxglcfg_winui::implementation
         return descriptionproperty;
     }
     
+    Microsoft::UI::Xaml::VerticalAlignment SettingsExpanderControl::HeaderVerticalAlignment()
+    {
+        return unbox_value<Microsoft::UI::Xaml::VerticalAlignment>(GetValue(HeaderVerticalAlignmentProperty()));
+    }
+    void SettingsExpanderControl::HeaderVerticalAlignment(Microsoft::UI::Xaml::VerticalAlignment value)
+    {
+        SetValue(HeaderVerticalAlignmentProperty(), box_value(value));
+    }
+    DependencyProperty SettingsExpanderControl::HeaderVerticalAlignmentProperty()
+    {
+        static DependencyProperty verticalalignmentproperty =
+            DependencyProperty::Register(L"HeaderVerticalAlignmnent",
+                xaml_typename<Microsoft::UI::Xaml::VerticalAlignment>(),
+                xaml_typename<dxglcfg_winui::SettingsExpanderControl>(),
+                PropertyMetadata(box_value(Microsoft::UI::Xaml::VerticalAlignment::Center)));
+        return verticalalignmentproperty;
+    }
+
     IconElement SettingsExpanderControl::HeaderIcon()
     {
         return unbox_value<IconElement>(GetValue(HeaderIconProperty()));

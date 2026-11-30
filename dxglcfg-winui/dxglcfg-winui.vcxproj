@@ -127,6 +127,10 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="AdvancedPage.xaml.h">
+      <DependentUpon>AdvancedPage.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </ClInclude>
     <ClInclude Include="App.xaml.h">
       <DependentUpon>App.xaml</DependentUpon>
     </ClInclude>
@@ -159,6 +163,9 @@
   </ItemGroup>
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml" />
+    <Page Include="AdvancedPage.xaml">
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Graphics3DPage.xaml">
       <SubType>Designer</SubType>
     </Page>
@@ -177,6 +184,10 @@
     </Page>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="AdvancedPage.xaml.cpp">
+      <DependentUpon>AdvancedPage.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </ClCompile>
     <ClCompile Include="Graphics3DPage.xaml.cpp">
       <DependentUpon>Graphics3DPage.xaml</DependentUpon>
       <SubType>Code</SubType>
@@ -210,6 +221,10 @@
     <ClCompile Include="util.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <Midl Include="AdvancedPage.idl">
+      <DependentUpon>AdvancedPage.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Midl>
     <Midl Include="Graphics3DPage.idl">
       <DependentUpon>Graphics3DPage.xaml</DependentUpon>
       <SubType>Code</SubType>

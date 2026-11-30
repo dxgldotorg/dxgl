@@ -46,7 +46,7 @@
             <StackPanel
                 Grid.Row="0"
                 Grid.Column="0"
-                VerticalAlignment="Center"
+                VerticalAlignment="{x:Bind HeaderVerticalAlignment, Mode=OneWay}"
                 Orientation="Horizontal"
                 Spacing="16">
                 <ContentControl VerticalAlignment="Center" Content="{x:Bind HeaderIcon, Mode=OneWay}" />
