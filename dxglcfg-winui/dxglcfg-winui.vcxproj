@@ -134,6 +134,10 @@
     <ClInclude Include="App.xaml.h">
       <DependentUpon>App.xaml</DependentUpon>
     </ClInclude>
+    <ClInclude Include="DebugPage.xaml.h">
+      <DependentUpon>DebugPage.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </ClInclude>
     <ClInclude Include="Graphics3DPage.xaml.h">
       <DependentUpon>Graphics3DPage.xaml</DependentUpon>
       <SubType>Code</SubType>
@@ -166,6 +170,9 @@
     <Page Include="AdvancedPage.xaml">
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="DebugPage.xaml">
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Graphics3DPage.xaml">
       <SubType>Designer</SubType>
     </Page>
@@ -186,6 +193,10 @@
   <ItemGroup>
     <ClCompile Include="AdvancedPage.xaml.cpp">
       <DependentUpon>AdvancedPage.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </ClCompile>
+    <ClCompile Include="DebugPage.xaml.cpp">
+      <DependentUpon>DebugPage.xaml</DependentUpon>
       <SubType>Code</SubType>
     </ClCompile>
     <ClCompile Include="Graphics3DPage.xaml.cpp">
@@ -223,6 +234,10 @@
   <ItemGroup>
     <Midl Include="AdvancedPage.idl">
       <DependentUpon>AdvancedPage.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="DebugPage.idl">
+      <DependentUpon>DebugPage.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Midl>
     <Midl Include="Graphics3DPage.idl">

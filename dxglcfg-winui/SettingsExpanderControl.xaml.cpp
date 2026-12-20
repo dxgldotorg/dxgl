@@ -30,9 +30,7 @@ using namespace Windows::Foundation::Collections;
 namespace winrt::dxglcfg_winui::implementation
 {
     SettingsExpanderControl::SettingsExpanderControl()
-    {
-        //paneldata = DependencyObjectCollection();
-    }
+    {}
 
     hstring SettingsExpanderControl::Header()
     {

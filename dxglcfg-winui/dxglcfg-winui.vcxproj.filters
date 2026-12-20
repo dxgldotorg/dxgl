@@ -1,26 +1,29 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Page Include="AdvancedPage.xaml">
+      <Filter>XAML Files\Settings pages</Filter>
+    </Page>
+    <Page Include="DebugPage.xaml">
+      <Filter>XAML Files\Settings pages</Filter>
+    </Page>
     <Page Include="DisplayPage.xaml">
-      <Filter>XAML Files</Filter>
-    </Page>
-    <Page Include="MainWindow.xaml">
-      <Filter>XAML Files</Filter>
-    </Page>
-    <Page Include="SettingsCardControl.xaml">
-      <Filter>XAML Files</Filter>
-    </Page>
-    <Page Include="SettingsExpanderControl.xaml">
-      <Filter>XAML Files</Filter>
+      <Filter>XAML Files\Settings pages</Filter>
     </Page>
     <Page Include="EffectsPage.xaml">
-      <Filter>XAML Files</Filter>
+      <Filter>XAML Files\Settings pages</Filter>
     </Page>
     <Page Include="Graphics3DPage.xaml">
-      <Filter>XAML Files</Filter>
+      <Filter>XAML Files\Settings pages</Filter>
     </Page>
-    <Page Include="AdvancedPage.xaml">
-      <Filter>XAML Files</Filter>
+    <Page Include="MainWindow.xaml">
+      <Filter>XAML Files\Main program</Filter>
+    </Page>
+    <Page Include="SettingsCardControl.xaml">
+      <Filter>XAML Files\Custom controls</Filter>
+    </Page>
+    <Page Include="SettingsExpanderControl.xaml">
+      <Filter>XAML Files\Custom controls</Filter>
     </Page>
   </ItemGroup>
   <ItemGroup>
@@ -57,6 +60,15 @@
     </Filter>
     <Filter Include="XAML Files">
       <UniqueIdentifier>{f3c740ef-8691-474d-80ba-84b905110ca0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="XAML Files\Main program">
+      <UniqueIdentifier>{349afc7b-a569-4e33-9f3c-0e788f670d7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="XAML Files\Custom controls">
+      <UniqueIdentifier>{48798892-6111-479d-8f22-c162bd579cc5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="XAML Files\Settings pages">
+      <UniqueIdentifier>{74723875-ba04-4698-af44-2fe1db2942c7}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -104,7 +116,7 @@
   </ItemGroup>
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml">
-      <Filter>XAML Files</Filter>
+      <Filter>XAML Files\Main program</Filter>
     </ApplicationDefinition>
   </ItemGroup>
 </Project>

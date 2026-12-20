@@ -60,6 +60,10 @@ namespace winrt::dxglcfg_winui::implementation
         {
             RootFrame().Navigate(xaml_typename<dxglcfg_winui::AdvancedPage>());
         }
+        else if (name == L"TabDebug")
+        {
+            RootFrame().Navigate(xaml_typename<dxglcfg_winui::DebugPage>());
+        }
         else
         {
             RootFrame().Content(nullptr);
