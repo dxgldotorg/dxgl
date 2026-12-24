@@ -68,6 +68,10 @@ namespace winrt::dxglcfg_winui::implementation
         {
             RootFrame().Navigate(xaml_typename<dxglcfg_winui::HacksPage>());
         }
+        else if (name == L"TabTracing")
+        {
+            RootFrame().Navigate(xaml_typename<dxglcfg_winui::TracingPage>());
+        }
         else
         {
             RootFrame().Content(nullptr);

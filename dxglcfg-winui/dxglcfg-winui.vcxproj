@@ -167,6 +167,10 @@
     <ClInclude Include="SettingsExpanderControl.xaml.h">
       <DependentUpon>SettingsExpanderControl.xaml</DependentUpon>
     </ClInclude>
+    <ClInclude Include="TracingPage.xaml.h">
+      <DependentUpon>TracingPage.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </ClInclude>
     <ClInclude Include="util.h" />
   </ItemGroup>
   <ItemGroup>
@@ -194,6 +198,9 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="SettingsExpanderControl.xaml">
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="TracingPage.xaml">
       <SubType>Designer</SubType>
     </Page>
   </ItemGroup>
@@ -240,6 +247,10 @@
     <ClCompile Include="SettingsExpanderControl.xaml.cpp">
       <DependentUpon>SettingsExpanderControl.xaml</DependentUpon>
     </ClCompile>
+    <ClCompile Include="TracingPage.xaml.cpp">
+      <DependentUpon>TracingPage.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </ClCompile>
     <ClCompile Include="util.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -277,6 +288,10 @@
     </Midl>
     <Midl Include="SettingsExpanderControl.idl">
       <DependentUpon>SettingsExpanderControl.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="TracingPage.idl">
+      <DependentUpon>TracingPage.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Midl>
   </ItemGroup>

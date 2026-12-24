@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    DXGL
+    Copyright (C) 2026 William Feely
+    
+    This library is free software; you can redistribute it an/or
+    modify it under the terms of the GNU Lesser General Pulic
+    License as published by the Free Software Foundation; eiher
+    version 2.1 of the License, or (at your option) any later verson.
+    
+    This library is distributed in the hope that it will be useul,
+    but WITHOUT ANY WARRANTY; without even the implied warrant of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+    Lesser General Public License for more detals.
+    
+    You should have received a copy of the GNU Lesser General Pulic
+    License along with this library; if not, write to the Free Softare
+    Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+-->
+
+<Page
+    x:Class="dxglcfg_winui.TracingPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:dxglcfg_winui"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Grid x:Name="TracingPageGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock
+            x:Name="PageHeader"
+            Margin="36,24,36,0"
+            AutomationProperties.HeadingLevel="Level1"
+            Style="{StaticResource TitleTextBlockStyle}"
+            Text="Tracing" />
+        <ScrollView
+            Grid.Row="1"
+            Padding="36,0,36,0"
+            VerticalScrollBarVisibility="Auto"
+            VerticalScrollMode="Auto">
+            <Border>
+                <StackPanel Margin="0,0,0,36" Spacing="4">
+                    <StackPanel.ChildrenTransitions>
+                        <RepositionThemeTransition />
+                    </StackPanel.ChildrenTransitions>
+                    <local:SettingsCardControl Description="Enabling tracing will save a file named dxgl.log in the application folder.&#x0a;Press Ctrl+Break to stop tracing at any time when the application is running." Header="Tracing options">
+                        <Button Name="dxglcfg_TraceReset" Content="Reset" />
+                    </local:SettingsCardControl>
+                    <InfoBar IsOpen="True" Severity="Informational" IsClosable="False"
+                             Message="Certain tracing options may severely affect performance.  Please only enable for testing."></InfoBar>
+                    <InfoBar Name="dxglcfg_Tracex64Notice" IsOpen="True" Severity="Warning" IsClosable="False"
+                             Message="Tracing is not currently supported on x64 systems, and may result in unexpected behavior."></InfoBar>
+                    <local:SettingsCardControl Header="Standard logging options" HeaderVerticalAlignment="Top">
+                        <StackPanel Orientation="Vertical">
+                            <CheckBox Name="dxglcfg_TraceLogSysInfo" Content="Log system information" />
+                            <CheckBox Name="dxglcfg_TraceLogError" Content="Log errors" />
+                            <CheckBox Name="dxglcfg_TraceLogAPI" Content="Log API calls" />
+                            <CheckBox Name="dxglcfg_TraceLogAPIExtended" Content="Log detailed API calls" />
+                            <CheckBox Name="dxglcfg_TraceLogAPIResult" Content="Log API call results" />
+                            <CheckBox Name="dxglcfg_TraceLogShader" Content="Log compiled shaders" />
+                        </StackPanel>
+                    </local:SettingsCardControl>
+                    <local:SettingsCardControl Header="Expert logging options">
+                        <StackPanel Orientation="Vertical">
+                            <CheckBox Name="dxglcfg_TraceLogMouseHook" Content="Log mouse API hooks" />
+                        </StackPanel>
+                    </local:SettingsCardControl>
+                </StackPanel>
+            </Border>
+        </ScrollView>
+    </Grid>
+</Page>

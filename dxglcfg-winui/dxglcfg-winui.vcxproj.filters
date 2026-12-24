@@ -28,6 +28,9 @@
     <Page Include="HacksPage.xaml">
       <Filter>XAML Files\Settings pages</Filter>
     </Page>
+    <Page Include="TracingPage.xaml">
+      <Filter>XAML Files\Settings pages</Filter>
+    </Page>
   </ItemGroup>
   <ItemGroup>
     <Midl Include="MainWindow.idl" />

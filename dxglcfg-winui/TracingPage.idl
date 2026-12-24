@@ -1,0 +1,9 @@
+namespace dxglcfg_winui
+{
+    [default_interface]
+    runtimeclass TracingPage : Microsoft.UI.Xaml.Controls.Page
+    {
+        TracingPage();
+        Int32 MyProperty;
+    }
+}
