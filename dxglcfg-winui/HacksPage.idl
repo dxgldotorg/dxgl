@@ -1,0 +1,9 @@
+namespace dxglcfg_winui
+{
+    [default_interface]
+    runtimeclass HacksPage : Microsoft.UI.Xaml.Controls.Page
+    {
+        HacksPage();
+        Int32 MyProperty;
+    }
+}

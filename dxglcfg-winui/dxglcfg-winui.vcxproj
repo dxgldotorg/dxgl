@@ -151,6 +151,10 @@
       <DependentUpon>EffectsPage.xaml</DependentUpon>
       <SubType>Code</SubType>
     </ClInclude>
+    <ClInclude Include="HacksPage.xaml.h">
+      <DependentUpon>HacksPage.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </ClInclude>
     <ClInclude Include="MainWindow.xaml.h">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClInclude>
@@ -182,6 +186,9 @@
     <Page Include="EffectsPage.xaml">
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="HacksPage.xaml">
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="MainWindow.xaml" />
     <Page Include="SettingsCardControl.xaml">
       <SubType>Designer</SubType>
@@ -210,6 +217,10 @@
     <ClCompile Include="dxglcfg-winui.cpp" />
     <ClCompile Include="EffectsPage.xaml.cpp">
       <DependentUpon>EffectsPage.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </ClCompile>
+    <ClCompile Include="HacksPage.xaml.cpp">
+      <DependentUpon>HacksPage.xaml</DependentUpon>
       <SubType>Code</SubType>
     </ClCompile>
     <ClCompile Include="pch.cpp">
@@ -250,6 +261,10 @@
     </Midl>
     <Midl Include="EffectsPage.idl">
       <DependentUpon>EffectsPage.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="HacksPage.idl">
+      <DependentUpon>HacksPage.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Midl>
     <Midl Include="MainWindow.idl">

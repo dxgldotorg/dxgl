@@ -64,6 +64,10 @@ namespace winrt::dxglcfg_winui::implementation
         {
             RootFrame().Navigate(xaml_typename<dxglcfg_winui::DebugPage>());
         }
+        else if (name == L"TabHacks")
+        {
+            RootFrame().Navigate(xaml_typename<dxglcfg_winui::HacksPage>());
+        }
         else
         {
             RootFrame().Content(nullptr);

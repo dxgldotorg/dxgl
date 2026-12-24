@@ -156,7 +156,7 @@ namespace winrt::dxglcfg_winui::implementation
         auto control = d.as<dxglcfg_winui::SettingsExpanderControl>();
         auto expander = winrt::get_self<SettingsExpanderControl>(control);
         bool isExpanded = unbox_value<bool>(e.NewValue());
-        auto sliderContainer = expander->FindName(L"Sliderontainer").as<Grid>();
+        auto sliderContainer = expander->FindName(L"SliderContainer").as<Grid>();
         if (sliderContainer)
         {
             sliderContainer.Visibility(isExpanded ? Visibility::Visible : Visibility::Collapsed);

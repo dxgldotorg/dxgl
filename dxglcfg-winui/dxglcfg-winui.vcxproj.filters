@@ -25,6 +25,9 @@
     <Page Include="SettingsExpanderControl.xaml">
       <Filter>XAML Files\Custom controls</Filter>
     </Page>
+    <Page Include="HacksPage.xaml">
+      <Filter>XAML Files\Settings pages</Filter>
+    </Page>
   </ItemGroup>
   <ItemGroup>
     <Midl Include="MainWindow.idl" />
