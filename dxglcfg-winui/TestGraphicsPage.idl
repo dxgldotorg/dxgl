@@ -1,0 +1,8 @@
+namespace dxglcfg_winui
+{
+    [default_interface]
+    runtimeclass TestGraphicsPage : Microsoft.UI.Xaml.Controls.Page
+    {
+        TestGraphicsPage();
+    }
+}

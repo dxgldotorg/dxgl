@@ -263,48 +263,6 @@ INT_PTR CALLBACK AboutTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPa
 	return TRUE;
 }
 
-typedef struct
-{
-	int minver;
-	int maxver;
-	int buffermin;
-	int buffermax;
-	BOOL usesfps;
-	float defaultfps;
-	BOOL is3d;
-	BOOL usestexture;
-	BOOL usesfsaa;
-	TCHAR *name;
-} TEST_ITEM;
-
-// Use EXACTLY one line per entry.  Don't change layout of the list.
-const int START_TESTS = __LINE__;
-const TEST_ITEM Tests[] =
-{ // minver maxver  buffermin max   usesfps		defaultfps	is3d	usestexture	usesfsaa	name
-	{1,		7,		0,		4,		TRUE,		1.0,		FALSE,	FALSE,		FALSE,		_T("Color palette and gradient screens (direct surface access)")},
-	{1,		7,		0,		1,		FALSE,		0.0,		FALSE,	FALSE,		FALSE,		_T("Random noise (continuous surface upload)")},
-	{1,		7,		0,		7,		TRUE,		1.0,		FALSE,	FALSE,		FALSE,		_T("GDI Test patterns (GetDC() test)")},
-	{1,		7,		0,		0,		FALSE,		0.0,		FALSE,	FALSE,		FALSE,		_T("Random GDI patterns (does not clear screen between paints)")},
-	{1,		7,		0,		1,		TRUE,		60.0,		FALSE,	FALSE,		FALSE,		_T("BltFast background and sprites")},
-	{1,		7,		0,		0,		FALSE,		0.0,		FALSE,	FALSE,		FALSE,		_T("Random color fill Blt() paterns")},
-	{1,		7,		0,		1,		TRUE,		60.0,		FALSE,	FALSE,		FALSE,		_T("Mouse pointer event test")},
-	{1,		7,		1,		1,		TRUE,		1.0,		FALSE,	FALSE,		FALSE,		_T("Raster Operation Blt() test")},
-	{1,		7,		0,		0,		FALSE,		0.0,		FALSE,	FALSE,		FALSE,		_T("Mirrored and Rotated Blt() test")},
-	{1,		7,		0,		1,		FALSE,		0.0,		FALSE,	FALSE,		FALSE,		_T("Large batch color fill Blt() operations")},
-	{1,		7,		0,		1,		TRUE,		60.0,		FALSE,	FALSE,		FALSE,		_T("Source Color Key Override test")},
-	{1,		7,		0,		1,		TRUE,		60.0,		FALSE,	FALSE,		FALSE,		_T("Destination Color Key Override test")},
-	{7,		7,		0,		2,		TRUE,		60.0,		TRUE,	FALSE,		TRUE,		_T("DrawIndexedPrimitive cube with directional light (DX7)")},
-	{7,		7,		0,		2,		TRUE,		60.0,		TRUE,	TRUE,		TRUE,		_T("DrawPrimitive textured cube (DX7)")},
-	{7,		7,		0,		0,		TRUE,		60.0,		TRUE,	TRUE,		TRUE,		_T("Texture Stage shaders (Interactive, DX7)")},
-	{7,		7,		0,		0,		TRUE,		60.0,		TRUE,	TRUE,		TRUE,		_T("Vertex shaders (Interactive, DX7)")},
-	{1,		7,		0,		1,		TRUE,		60.0,		FALSE,	FALSE,		FALSE,		_T("SetCursorPos Test")},
-	{1,		7,		0,		1,		TRUE,		60.0,		FALSE,	FALSE,		FALSE,		_T("Blt Background, Raster operation Blt sprites")},
-	{7,		7,		1,		1,		FALSE,		0.0,		TRUE,	TRUE,		FALSE,		_T("Surface/Texture format test")},
-	{7,		7,		0,		0,		FALSE,		0.0,		FALSE,	FALSE,		FALSE,		_T("Window API test (Interactive)")}
-};
-const int END_TESTS = __LINE__ - 4;
-const int numtests = END_TESTS - START_TESTS;
-
 int currenttest = 0;
 int minapi = 1;
 int maxapi = 7;
@@ -354,8 +312,8 @@ INT_PTR CALLBACK TestTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 	case WM_INITDIALOG:
 		if (_EnableThemeDialogTexture) _EnableThemeDialogTexture(hWnd, ETDT_ENABLETAB);
 		SendDlgItemMessage(hWnd,IDC_FULLSCREEN,BM_SETCHECK,1,0);
-		for(i = 0; i < numtests; i++)
-			SendDlgItemMessage(hWnd,IDC_TESTLIST,LB_ADDSTRING,0,(LPARAM)Tests[i].name);
+		for(i = 0; i < numdxgltests; i++)
+			SendDlgItemMessage(hWnd,IDC_TESTLIST,LB_ADDSTRING,0,(LPARAM)DXGLTests[i].name);
 		error = DirectDrawCreate(NULL,&lpdd,NULL);
 		if(error == DD_OK)
 		{
@@ -425,8 +383,8 @@ INT_PTR CALLBACK TestTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 				if(i != -1)
 				{
 					currenttest = i;
-					minapi = Tests[i].minver;
-					maxapi = Tests[i].maxver;
+					minapi = DXGLTests[i].minver;
+					maxapi = DXGLTests[i].maxver;
 					if (api < minapi)
 					{
 						SendDlgItemMessage(hWnd, IDC_APIVER, WM_SETTEXT, 0, (LPARAM)_itot(minapi, tmpstring, 10));
@@ -437,10 +395,10 @@ INT_PTR CALLBACK TestTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 						SendDlgItemMessage(hWnd, IDC_APIVER, WM_SETTEXT, 0, (LPARAM)_itot(maxapi, tmpstring, 10));
 						api = maxapi;
 					}
-					minbuffer = Tests[i].buffermin;
-					maxbuffer = Tests[i].buffermax;
-					fps_enabled = Tests[i].usesfps;
-					if(Tests[i].usesfps) framerate = Tests[i].defaultfps;
+					minbuffer = DXGLTests[i].buffermin;
+					maxbuffer = DXGLTests[i].buffermax;
+					fps_enabled = DXGLTests[i].usesfps;
+					if(DXGLTests[i].usesfps) framerate = DXGLTests[i].defaultfps;
 					if((i != 14) && (i != 15) && (i != 19))
 					{
 						EnableWindow(GetDlgItem(hWnd,IDC_BUFFERS),TRUE);
@@ -523,7 +481,7 @@ Please start the test again after DXGL Config restarts."), _T("Notice"), MB_OK |
 				SendDlgItemMessage(hWnd, IDC_VIDMODES, LB_GETTEXT, i, (LPARAM)tmpstring);
 				TranslateResolutionString(tmpstring, width, height, bpp, refresh);
 				RunDXGLTest(currenttest, width, height, bpp, refresh, buffer, api,
-					filter, msaa, framerate, fullscreen, resizable, Tests[currenttest].is3d, softd3d, hDialog);
+					filter, msaa, framerate, fullscreen, resizable, DXGLTests[currenttest].is3d, softd3d, hDialog);
 				break;
 			}
 			break;
@@ -611,7 +569,7 @@ Please start the test again after DXGL Config restarts."), _T("Notice"), MB_OK |
 			SendDlgItemMessage(hWnd,IDC_VIDMODES,LB_GETTEXT,i,(LPARAM)tmpstring);
 			TranslateResolutionString(tmpstring,width,height,bpp,refresh);
 			RunDXGLTest(currenttest, width, height, bpp, refresh, buffer, api,
-				filter, msaa, framerate, fullscreen, resizable, Tests[currenttest].is3d, softd3d, hDialog);
+				filter, msaa, framerate, fullscreen, resizable, DXGLTests[currenttest].is3d, softd3d, hDialog);
 			break;
 		case IDC_WINDOWED:
 			SendDlgItemMessage(hWnd,IDC_FULLSCREEN,BM_SETCHECK,0,0);

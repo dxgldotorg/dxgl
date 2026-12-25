@@ -6,11 +6,7 @@ namespace winrt::dxglcfg_winui::implementation
 {
     struct TracingPage : TracingPageT<TracingPage>
     {
-        TracingPage()
-        {
-            // Xaml objects should not call InitializeComponent during construction.
-            // See https://github.com/microsoft/cppwinrt/tree/master/nuget#initializecomponent
-        }
+        TracingPage() {}
 
         void InitializeComponent();
         int32_t MyProperty();
