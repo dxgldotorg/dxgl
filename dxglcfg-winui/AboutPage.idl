@@ -1,0 +1,9 @@
+namespace dxglcfg_winui
+{
+    [default_interface]
+    runtimeclass AboutPage : Microsoft.UI.Xaml.Controls.Page
+    {
+        AboutPage();
+        Int32 MyProperty;
+    }
+}

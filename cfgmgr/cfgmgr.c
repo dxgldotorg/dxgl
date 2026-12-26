@@ -439,12 +439,12 @@ void AddStringToMultiSz(LPTSTR multisz, LPCTSTR string)
 }
 
 
-BOOL ReadBool(HKEY hKey, BOOL original, BOOL *mask, LPCTSTR value)
+BOOL CfgReadBool(HKEY hKey, BOOL original, BOOL *mask, LPCTSTR value)
 {
 	DWORD dwOut;
 	DWORD sizeout = 4;
 	DWORD regdword = REG_DWORD;
-	LSTATUS error = RegQueryValueEx(hKey,value,NULL,&regdword,(LPBYTE)&dwOut,&sizeout);
+	LSTATUS error = RegQueryValueEx(hKey, value, NULL, &regdword, (LPBYTE)&dwOut, &sizeout);
 	if(error == ERROR_SUCCESS)
 	{
 		*mask = TRUE;
@@ -458,7 +458,7 @@ BOOL ReadBool(HKEY hKey, BOOL original, BOOL *mask, LPCTSTR value)
 	}
 }
 
-DWORD ReadDeprecatedBool(HKEY hKey, DWORD original, DWORD *mask, LPCTSTR value, DWORD true_value, DWORD false_value)
+DWORD CfgReadDeprecatedBool(HKEY hKey, DWORD original, DWORD *mask, LPCTSTR value, DWORD true_value, DWORD false_value)
 {
 	DWORD dwOut;
 	DWORD sizeout = 4;
@@ -477,7 +477,7 @@ DWORD ReadDeprecatedBool(HKEY hKey, DWORD original, DWORD *mask, LPCTSTR value, 
 	}
 }
 
-DWORD ReadDWORDWithObsolete(HKEY hKey, DWORD original, DWORD *mask, LPCTSTR value,
+DWORD CfgReadDWORDWithObsolete(HKEY hKey, DWORD original, DWORD *mask, LPCTSTR value,
 	unsigned int obsolete_count, ...) // obsolete items are LPCTSTRs
 {
 	LPCTSTR obsolete;
@@ -513,7 +513,7 @@ DWORD ReadDWORDWithObsolete(HKEY hKey, DWORD original, DWORD *mask, LPCTSTR valu
 	}
 }
 
-ULONGLONG ReadQWORD(HKEY hKey, ULONGLONG original, ULONGLONG *mask, LPCTSTR value)
+ULONGLONG CfgReadQWORD(HKEY hKey, ULONGLONG original, ULONGLONG *mask, LPCTSTR value)
 {
 	ULONGLONG ullOut = 0i64;
 	DWORD sizeout = 8;
@@ -531,12 +531,12 @@ ULONGLONG ReadQWORD(HKEY hKey, ULONGLONG original, ULONGLONG *mask, LPCTSTR valu
 	}
 }
 
-DWORD ReadDWORD(HKEY hKey, DWORD original, DWORD *mask, LPCTSTR value)
+DWORD CfgReadDWORD(HKEY hKey, DWORD original, DWORD *mask, LPCTSTR value)
 {
 	DWORD dwOut;
 	DWORD sizeout = 4;
 	DWORD regdword = REG_DWORD;
-	LSTATUS error = RegQueryValueEx(hKey,value,NULL,&regdword,(LPBYTE)&dwOut,&sizeout);
+	LSTATUS error = RegQueryValueEx(hKey, value, NULL, &regdword, (LPBYTE)&dwOut, &sizeout);
 	if(error == ERROR_SUCCESS)
 	{
 		*mask = 1;
@@ -551,7 +551,7 @@ DWORD ReadDWORD(HKEY hKey, DWORD original, DWORD *mask, LPCTSTR value)
 
 // This should be called after cfg->fullmode, cfg->WindowWidth, and
 // cfg->WindowHeight are set.
-void ReadWindowPos(HKEY hKey, DXGLCFG *cfg, DXGLCFG *cfgmask)
+void CfgReadWindowPos(HKEY hKey, DXGLCFG *cfg, DXGLCFG *cfgmask)
 {
 	int screenx, screeny;
 	RECT wndrect;
@@ -621,7 +621,7 @@ void ReadWindowPos(HKEY hKey, DXGLCFG *cfg, DXGLCFG *cfgmask)
 	}
 }
 
-float ReadFloatWithObsolete(HKEY hKey, float original, float *mask, LPCTSTR value,
+float CfgReadFloatWithObsolete(HKEY hKey, float original, float *mask, LPCTSTR value,
 	unsigned int obsolete_count, ...) // obsolete items are LPCTSTRs
 {
 	LPCTSTR obsolete;
@@ -657,12 +657,12 @@ float ReadFloatWithObsolete(HKEY hKey, float original, float *mask, LPCTSTR valu
 	}
 }
 
-float ReadFloat(HKEY hKey, float original, float *mask, LPCTSTR value)
+float CfgReadFloat(HKEY hKey, float original, float *mask, LPCTSTR value)
 {
 	float dwOut;
 	DWORD sizeout = 4;
 	DWORD regdword = REG_DWORD;
-	LSTATUS error = RegQueryValueEx(hKey,value,NULL,&regdword,(LPBYTE)&dwOut,&sizeout);
+	LSTATUS error = RegQueryValueEx(hKey, value, NULL, &regdword, (LPBYTE)&dwOut, &sizeout);
 	if(error == ERROR_SUCCESS)
 	{
 		*mask = 1.0f;
@@ -675,12 +675,12 @@ float ReadFloat(HKEY hKey, float original, float *mask, LPCTSTR value)
 	}
 }
 
-void ReadPath(HKEY hKey, TCHAR *path, TCHAR *mask, LPCTSTR value)
+void CfgReadPath(HKEY hKey, TCHAR *path, TCHAR *mask, LPCTSTR value)
 {
 	DWORD sizeout = MAX_PATH*sizeof(TCHAR);
 	DWORD regsz = REG_SZ;
-	LSTATUS error = RegQueryValueEx(hKey,value,NULL,&regsz,(LPBYTE)path,&sizeout);
-	if(error == ERROR_SUCCESS) mask[0] = 0xFF;
+	LSTATUS error = RegQueryValueEx(hKey, value, NULL, &regsz, (LPBYTE)path, &sizeout);
+	if (error == ERROR_SUCCESS) mask[0] = 0xFF;
 	else
 	{
 		mask[0] = 0;
@@ -699,93 +699,94 @@ void ReadSettings(HKEY hKey, DXGLCFG *cfg, DXGLCFG *mask, BOOL global, BOOL dll,
 	OSVERSIONINFOW osverw;
 	if (mask) cfgmask = mask;
 	else cfgmask = &defaultmask;
-	cfg->scaler = ReadDWORD(hKey, cfg->scaler, &cfgmask->scaler, _T("ScalingMode"));
-	cfg->fullmode = ReadDWORD(hKey, cfg->fullmode, &cfgmask->fullmode, _T("FullscreenWindowMode"));
-	cfg->colormode = ReadBool(hKey,cfg->colormode,&cfgmask->colormode,_T("ChangeColorDepth"));
-	cfg->postfilter = ReadDWORDWithObsolete(hKey, cfg->postfilter, &cfgmask->postfilter, _T("PostprocessFilter"),
+	cfg->scaler = CfgReadDWORD(hKey, cfg->scaler, &cfgmask->scaler, _T("ScalingMode"));
+	cfg->fullmode = CfgReadDWORD(hKey, cfg->fullmode, &cfgmask->fullmode, _T("FullscreenWindowMode"));
+	cfg->colormode = CfgReadBool(hKey, cfg->colormode, &cfgmask->colormode, _T("ChangeColorDepth"));
+	cfg->postfilter = CfgReadDWORDWithObsolete(hKey, cfg->postfilter, &cfgmask->postfilter, _T("PostprocessFilter"),
 		1, _T("FirstScaleFilter"));
-	cfg->postsizex = ReadFloatWithObsolete(hKey, cfg->postsizex, &cfgmask->postsizex, _T("PostprocessScaleX"),
+	cfg->postsizex = CfgReadFloatWithObsolete(hKey, cfg->postsizex, &cfgmask->postsizex, _T("PostprocessScaleX"),
 		1, _T("FirstScaleX"));
-	cfg->postsizey = ReadFloatWithObsolete(hKey, cfg->postsizey, &cfgmask->postsizey, _T("PostprocessScaleY"),
+	cfg->postsizey = CfgReadFloatWithObsolete(hKey, cfg->postsizey, &cfgmask->postsizey, _T("PostprocessScaleY"),
 		1, _T("FirstScaleY"));
-	cfg->scalingfilter = ReadDWORD(hKey,cfg->scalingfilter,&cfgmask->scalingfilter,_T("ScalingFilter"));
-	cfg->BltScale = ReadDWORD(hKey, cfg->BltScale, &cfgmask->BltScale, _T("BltScale"));
+	cfg->scalingfilter = CfgReadDWORD(hKey, cfg->scalingfilter, &cfgmask->scalingfilter, _T("ScalingFilter"));
+	cfg->BltScale = CfgReadDWORD(hKey, cfg->BltScale, &cfgmask->BltScale, _T("BltScale"));
 	// Removed for DXGL 0.5.13 release
 	// cfg->BltThreshold = ReadDWORD(hKey, cfg->BltThreshold, &cfgmask->BltThreshold, _T("BltThreshold"));
-	cfg->texfilter = ReadDWORD(hKey,cfg->texfilter,&cfgmask->texfilter,_T("TextureFilter"));
-	cfg->anisotropic = ReadDWORD(hKey,cfg->anisotropic,&cfgmask->anisotropic,_T("AnisotropicFiltering"));
-	cfg->msaa = ReadDWORD(hKey,cfg->msaa,&cfgmask->msaa,_T("Antialiasing"));
-	cfg->aspect3d = ReadDWORD(hKey,cfg->aspect3d,&cfgmask->aspect3d,_T("AdjustAspectRatio"));
-	cfg->LowColorRendering = ReadDWORD(hKey, cfg->LowColorRendering, &cfgmask->LowColorRendering, _T("LowColorRendering"));
-	cfg->EnableDithering = ReadDWORD(hKey, cfg->EnableDithering, &cfgmask->EnableDithering, _T("EnableDithering"));
-	cfg->LimitTextureFormats = ReadDWORD(hKey, cfg->LimitTextureFormats, &cfgmask->LimitTextureFormats, _T("LimitTextureFormats"));
-	cfg->VertexBufferSize = ReadDWORD(hKey, cfg->VertexBufferSize, &cfgmask->VertexBufferSize, _T("VertexBufferSize"));
-	cfg->IndexBufferSize = ReadDWORD(hKey, cfg->IndexBufferSize, &cfgmask->IndexBufferSize, _T("IndexBufferSize"));
-	cfg->UnpackBufferSize = ReadDWORD(hKey, cfg->UnpackBufferSize, &cfgmask->UnpackBufferSize, _T("UnpackBufferSize"));
-	cfg->CmdBufferSize = ReadDWORD(hKey, cfg->CmdBufferSize, &cfgmask->CmdBufferSize, _T("CmdBufferSize"));
-	cfg->MaxSpinCount = ReadDWORD(hKey, cfg->MaxSpinCount, &cfgmask->MaxSpinCount, _T("MaxSpinCount"));
-	cfg->primaryscale = ReadDWORD(hKey,cfg->primaryscale,&cfgmask->primaryscale,_T("AdjustPrimaryResolution"));
-	cfg->primaryscalex = ReadFloat(hKey,cfg->primaryscalex,&cfgmask->primaryscalex,_T("PrimaryScaleX"));
-	cfg->primaryscaley = ReadFloat(hKey,cfg->primaryscaley,&cfgmask->primaryscaley,_T("PrimaryScaleY"));
-	cfg->WindowScaleX = ReadFloat(hKey, cfg->WindowScaleX, &cfgmask->WindowScaleX, _T("WindowScaleX"));
-	cfg->WindowScaleY = ReadFloat(hKey, cfg->WindowScaleY, &cfgmask->WindowScaleY, _T("WindowScaleY"));
-	cfg->EnableShader = ReadBool(hKey, cfg->EnableShader, &cfgmask->EnableShader, _T("EnableShader"));
-	ReadPath(hKey,cfg->shaderfile,cfgmask->shaderfile,_T("ShaderFile"));
-	cfg->SortModes = ReadDWORD(hKey,cfg->SortModes,&cfgmask->SortModes,_T("SortModes"));
-	cfg->AddColorDepths = ReadDeprecatedBool(hKey, cfg->AddColorDepths, &cfgmask->AddColorDepths, _T("AllColorDepths"), 1 | 4 | 16, 0);
-	cfg->AddColorDepths = ReadDWORD(hKey,cfg->AddColorDepths,&cfgmask->AddColorDepths,_T("AddColorDepths"));
-	cfg->AddModes = ReadDeprecatedBool(hKey, cfg->AddModes, &cfgmask->AddModes, _T("ExtraModes"),7,0);
-	cfg->AddModes = ReadDWORD(hKey, cfg->AddModes, &cfgmask->AddModes, _T("AddModes"));
-	cfg->CustomResolutionX = ReadDWORD(hKey, cfg->CustomResolutionX, &cfgmask->CustomResolutionX, _T("CustomResolutionX"));
-	cfg->CustomResolutionY = ReadDWORD(hKey, cfg->CustomResolutionY, &cfgmask->CustomResolutionY, _T("CustomResolutionY"));
-	cfg->CustomRefresh = ReadDWORD(hKey, cfg->CustomRefresh, &cfgmask->CustomRefresh, _T("CustomRefresh"));
-	cfg->DisplayMultiplierX = ReadFloat(hKey, cfg->DisplayMultiplierX, &cfgmask->DisplayMultiplierX, _T("DisplayMultiplierX"));
-	cfg->DisplayMultiplierY = ReadFloat(hKey, cfg->DisplayMultiplierY, &cfgmask->DisplayMultiplierY, _T("DisplayMultiplierY"));
-	cfg->UseSetDisplayConfig = ReadBool(hKey, cfg->UseSetDisplayConfig, &cfgmask->UseSetDisplayConfig, _T("UseSetDisplayConfig"));
-	cfg->DarkMode = ReadDWORD(hKey, cfg->DarkMode, &cfgmask->DarkMode, _T("DarkMode"));
-	cfg->WindowCorner = ReadDWORD(hKey, cfg->WindowCorner, &cfgmask->WindowCorner, _T("WindowCorner"));
-	cfg->vsync = ReadDWORD(hKey,cfg->vsync,&cfgmask->vsync,_T("VSync"));
-	cfg->TextureFormat = ReadDWORD(hKey,cfg->TextureFormat,&cfgmask->TextureFormat,_T("TextureFormat"));
-	cfg->TexUpload = ReadDWORD(hKey,cfg->TexUpload,&cfgmask->TexUpload,_T("TexUpload"));
-	cfg->SingleBufferDevice = ReadBool(hKey,cfg->SingleBufferDevice,&cfgmask->SingleBufferDevice,_T("SingleBufferDevice"));
-	cfg->WindowPosition = ReadDWORD(hKey, cfg->WindowPosition, &cfgmask->WindowPosition, _T("WindowPosition"));
-	cfg->RememberWindowSize = ReadBool(hKey, cfg->RememberWindowSize, &cfgmask->RememberWindowSize, _T("RememberWindowSize"));
-	cfg->RememberWindowPosition = ReadBool(hKey, cfg->RememberWindowPosition, &cfgmask->RememberWindowPosition, _T("RememberWindowPosition"));
-	cfg->NoResizeWindow = ReadBool(hKey, cfg->NoResizeWindow, &cfgmask->NoResizeWindow, _T("NoResizeWindow"));
-	cfg->WindowWidth = ReadDWORD(hKey, cfg->WindowWidth, &cfgmask->WindowWidth, _T("WindowWidth"));
-	cfg->WindowHeight = ReadDWORD(hKey, cfg->WindowHeight, &cfgmask->WindowHeight, _T("WindowHeight"));
-	cfg->WindowMaximized = ReadDWORD(hKey, cfg->WindowMaximized, &cfgmask->WindowMaximized, _T("WindowMaximized"));
-	cfg->CaptureMouse = ReadDWORD(hKey, cfg->CaptureMouse, &cfgmask->CaptureMouse, _T("CaptureMouse"));
-	ReadWindowPos(hKey, cfg, cfgmask);
-	cfg->Windows8Detected = ReadBool(hKey,cfg->Windows8Detected,&cfgmask->Windows8Detected,_T("Windows8Detected"));
-	cfg->Windows10CUDetected = ReadBool(hKey, cfg->Windows10CUDetected, &cfgmask->Windows10CUDetected, _T("Windows10CUDetected"));
-	cfg->DPIScale = ReadDWORD(hKey,cfg->DPIScale,&cfgmask->DPIScale,_T("DPIScale"));
-	cfg->aspect = ReadFloat(hKey, cfg->aspect, &cfgmask->aspect, _T("ScreenAspect"));
-	cfg->DebugNoExtFramebuffer = ReadBool(hKey, cfg->DebugNoExtFramebuffer, &cfgmask->DebugNoExtFramebuffer, _T("DebugNoExtFramebuffer"));
-	cfg->DebugNoArbFramebuffer = ReadBool(hKey, cfg->DebugNoArbFramebuffer, &cfgmask->DebugNoArbFramebuffer, _T("DebugNoArbFramebuffer"));
-	cfg->DebugNoES2Compatibility = ReadBool(hKey, cfg->DebugNoES2Compatibility, &cfgmask->DebugNoES2Compatibility, _T("DebugNoES2Compatibility"));
-	cfg->DebugNoExtDirectStateAccess = ReadBool(hKey, cfg->DebugNoExtDirectStateAccess, &cfgmask->DebugNoExtDirectStateAccess, _T("DebugNoExtDirectStateAccess"));
-	cfg->DebugNoArbDirectStateAccess = ReadBool(hKey, cfg->DebugNoArbDirectStateAccess, &cfgmask->DebugNoArbDirectStateAccess, _T("DebugNoArbDirectStateAccess"));
-	cfg->DebugNoSamplerObjects = ReadBool(hKey, cfg->DebugNoSamplerObjects, &cfgmask->DebugNoSamplerObjects, _T("DebugNoSamplerObjects"));
-	cfg->DebugNoGpuShader4 = ReadBool(hKey, cfg->DebugNoGpuShader4, &cfgmask->DebugNoGpuShader4, _T("DebugNoGpuShader4"));
-	cfg->DebugNoGLSL130 = ReadBool(hKey, cfg->DebugNoGLSL130, &cfgmask->DebugNoGLSL130, _T("DebugNoGLSL130"));
-	cfg->DebugUploadAfterUnlock = ReadBool(hKey, cfg->DebugUploadAfterUnlock, &cfgmask->DebugUploadAfterUnlock, _T("DebugUploadAfterUnlock"));
-	cfg->DebugBlendDestColorKey = ReadBool(hKey, cfg->DebugBlendDestColorKey, &cfgmask->DebugBlendDestColorKey, _T("DebugBlendDestColorKey"));
-	cfg->DebugNoMouseHooks = ReadBool(hKey, cfg->DebugNoMouseHooks, &cfgmask->DebugNoMouseHooks, _T("DebugNoMouseHooks"));
-	cfg->DebugNoPaletteRedraw = ReadBool(hKey, cfg->DebugNoPaletteRedraw, &cfgmask->DebugNoPaletteRedraw, _T("DebugNoPaletteRedraw"));
-	cfg->DebugMaxGLVersionMajor = ReadDWORD(hKey, cfg->DebugMaxGLVersionMajor, &cfgmask->DebugMaxGLVersionMajor, _T("DebugMaxGLVersionMajor"));
-	cfg->DebugMaxGLVersionMinor = ReadDWORD(hKey, cfg->DebugMaxGLVersionMinor, &cfgmask->DebugMaxGLVersionMinor, _T("DebugMaxGLVersionMinor"));
-	cfg->DebugTraceLevel = ReadDWORD(hKey, cfg->DebugTraceLevel, &cfgmask->DebugTraceLevel, _T("DebugTraceLevel"));
-	cfg->HackCrop640480to640400 = ReadBool(hKey, cfg->HackCrop640480to640400, &cfgmask->HackCrop640480to640400, _T("HackCrop640480to640400"));
-	cfg->HackAutoExpandViewport = ReadDWORDWithObsolete(hKey, cfg->HackAutoExpandViewport, &cfgmask->HackAutoExpandViewport, _T("HackAutoExpandViewport"),
+	cfg->texfilter = CfgReadDWORD(hKey, cfg->texfilter, &cfgmask->texfilter, _T("TextureFilter"));
+	cfg->anisotropic = CfgReadDWORD(hKey, cfg->anisotropic, &cfgmask->anisotropic, _T("AnisotropicFiltering"));
+	cfg->msaa = CfgReadDWORD(hKey, cfg->msaa, &cfgmask->msaa, _T("Antialiasing"));
+	cfg->aspect3d = CfgReadDWORD(hKey, cfg->aspect3d, &cfgmask->aspect3d, _T("AdjustAspectRatio"));
+	cfg->LowColorRendering = CfgReadDWORD(hKey, cfg->LowColorRendering, &cfgmask->LowColorRendering, _T("LowColorRendering"));
+	cfg->EnableDithering = CfgReadDWORD(hKey, cfg->EnableDithering, &cfgmask->EnableDithering, _T("EnableDithering"));
+	cfg->LimitTextureFormats = CfgReadDWORD(hKey, cfg->LimitTextureFormats, &cfgmask->LimitTextureFormats, _T("LimitTextureFormats"));
+	cfg->VertexBufferSize = CfgReadDWORD(hKey, cfg->VertexBufferSize, &cfgmask->VertexBufferSize, _T("VertexBufferSize"));
+	cfg->IndexBufferSize = CfgReadDWORD(hKey, cfg->IndexBufferSize, &cfgmask->IndexBufferSize, _T("IndexBufferSize"));
+	cfg->UnpackBufferSize = CfgReadDWORD(hKey, cfg->UnpackBufferSize, &cfgmask->UnpackBufferSize, _T("UnpackBufferSize"));
+	cfg->CmdBufferSize = CfgReadDWORD(hKey, cfg->CmdBufferSize, &cfgmask->CmdBufferSize, _T("CmdBufferSize"));
+	cfg->MaxSpinCount = CfgReadDWORD(hKey, cfg->MaxSpinCount, &cfgmask->MaxSpinCount, _T("MaxSpinCount"));
+	cfg->primaryscale = CfgReadDWORD(hKey, cfg->primaryscale, &cfgmask->primaryscale, _T("AdjustPrimaryResolution"));
+	cfg->primaryscalex = CfgReadFloat(hKey, cfg->primaryscalex, &cfgmask->primaryscalex, _T("PrimaryScaleX"));
+	cfg->primaryscaley = CfgReadFloat(hKey, cfg->primaryscaley, &cfgmask->primaryscaley, _T("PrimaryScaleY"));
+	cfg->WindowScaleX = CfgReadFloat(hKey, cfg->WindowScaleX, &cfgmask->WindowScaleX, _T("WindowScaleX"));
+	cfg->WindowScaleY = CfgReadFloat(hKey, cfg->WindowScaleY, &cfgmask->WindowScaleY, _T("WindowScaleY"));
+	cfg->EnableShader = CfgReadBool(hKey, cfg->EnableShader, &cfgmask->EnableShader, _T("EnableShader"));
+	CfgReadPath(hKey, cfg->shaderfile, cfgmask->shaderfile, _T("ShaderFile"));
+	cfg->SortModes = CfgReadDWORD(hKey, cfg->SortModes, &cfgmask->SortModes, _T("SortModes"));
+	cfg->AddColorDepths = CfgReadDeprecatedBool(hKey, cfg->AddColorDepths, &cfgmask->AddColorDepths, _T("AllColorDepths"), 1 | 4 | 16, 0);
+	cfg->AddColorDepths = CfgReadDWORD(hKey, cfg->AddColorDepths, &cfgmask->AddColorDepths, _T("AddColorDepths"));
+	cfg->AddModes = CfgReadDeprecatedBool(hKey, cfg->AddModes, &cfgmask->AddModes, _T("ExtraModes"), 7, 0);
+	cfg->AddModes = CfgReadDWORD(hKey, cfg->AddModes, &cfgmask->AddModes, _T("AddModes"));
+	cfg->CustomResolutionX = CfgReadDWORD(hKey, cfg->CustomResolutionX, &cfgmask->CustomResolutionX, _T("CustomResolutionX"));
+	cfg->CustomResolutionY = CfgReadDWORD(hKey, cfg->CustomResolutionY, &cfgmask->CustomResolutionY, _T("CustomResolutionY"));
+	cfg->CustomRefresh = CfgReadDWORD(hKey, cfg->CustomRefresh, &cfgmask->CustomRefresh, _T("CustomRefresh"));
+	cfg->DisplayMultiplierX = CfgReadFloat(hKey, cfg->DisplayMultiplierX, &cfgmask->DisplayMultiplierX, _T("DisplayMultiplierX"));
+	cfg->DisplayMultiplierY = CfgReadFloat(hKey, cfg->DisplayMultiplierY, &cfgmask->DisplayMultiplierY, _T("DisplayMultiplierY"));
+	cfg->UseSetDisplayConfig = CfgReadBool(hKey, cfg->UseSetDisplayConfig, &cfgmask->UseSetDisplayConfig, _T("UseSetDisplayConfig"));
+	cfg->DarkMode = CfgReadDWORD(hKey, cfg->DarkMode, &cfgmask->DarkMode, _T("DarkMode"));
+	cfg->WindowCorner = CfgReadDWORD(hKey, cfg->WindowCorner, &cfgmask->WindowCorner, _T("WindowCorner"));
+	cfg->vsync = CfgReadDWORD(hKey, cfg->vsync, &cfgmask->vsync, _T("VSync"));
+	cfg->TextureFormat = CfgReadDWORD(hKey, cfg->TextureFormat, &cfgmask->TextureFormat, _T("TextureFormat"));
+	cfg->TexUpload = CfgReadDWORD(hKey, cfg->TexUpload, &cfgmask->TexUpload, _T("TexUpload"));
+	cfg->SingleBufferDevice = CfgReadBool(hKey, cfg->SingleBufferDevice, &cfgmask->SingleBufferDevice, _T("SingleBufferDevice"));
+	cfg->WindowPosition = CfgReadDWORD(hKey, cfg->WindowPosition, &cfgmask->WindowPosition, _T("WindowPosition"));
+	cfg->RememberWindowSize = CfgReadBool(hKey, cfg->RememberWindowSize, &cfgmask->RememberWindowSize, _T("RememberWindowSize"));
+	cfg->RememberWindowPosition = CfgReadBool(hKey, cfg->RememberWindowPosition, &cfgmask->RememberWindowPosition, _T("RememberWindowPosition"));
+	cfg->NoResizeWindow = CfgReadBool(hKey, cfg->NoResizeWindow, &cfgmask->NoResizeWindow, _T("NoResizeWindow"));
+	cfg->WindowWidth = CfgReadDWORD(hKey, cfg->WindowWidth, &cfgmask->WindowWidth, _T("WindowWidth"));
+	cfg->WindowHeight = CfgReadDWORD(hKey, cfg->WindowHeight, &cfgmask->WindowHeight, _T("WindowHeight"));
+	cfg->WindowMaximized = CfgReadDWORD(hKey, cfg->WindowMaximized, &cfgmask->WindowMaximized, _T("WindowMaximized"));
+	cfg->CaptureMouse = CfgReadDWORD(hKey, cfg->CaptureMouse, &cfgmask->CaptureMouse, _T("CaptureMouse"));
+	CfgReadWindowPos(hKey, cfg, cfgmask);
+	cfg->Windows8Detected = CfgReadBool(hKey, cfg->Windows8Detected, &cfgmask->Windows8Detected, _T("Windows8Detected"));
+	cfg->Windows10CUDetected = CfgReadBool(hKey, cfg->Windows10CUDetected, &cfgmask->Windows10CUDetected, _T("Windows10CUDetected"));
+	cfg->DPIScale = CfgReadDWORD(hKey, cfg->DPIScale, &cfgmask->DPIScale, _T("DPIScale"));
+	cfg->aspect = CfgReadFloat(hKey, cfg->aspect, &cfgmask->aspect, _T("ScreenAspect"));
+	cfg->DebugNoExtFramebuffer = CfgReadBool(hKey, cfg->DebugNoExtFramebuffer, &cfgmask->DebugNoExtFramebuffer, _T("DebugNoExtFramebuffer"));
+	cfg->DebugNoArbFramebuffer = CfgReadBool(hKey, cfg->DebugNoArbFramebuffer, &cfgmask->DebugNoArbFramebuffer, _T("DebugNoArbFramebuffer"));
+	cfg->DebugNoES2Compatibility = CfgReadBool(hKey, cfg->DebugNoES2Compatibility, &cfgmask->DebugNoES2Compatibility, _T("DebugNoES2Compatibility"));
+	cfg->DebugNoExtDirectStateAccess = CfgReadBool(hKey, cfg->DebugNoExtDirectStateAccess, &cfgmask->DebugNoExtDirectStateAccess, _T("DebugNoExtDirectStateAccess"));
+	cfg->DebugNoArbDirectStateAccess = CfgReadBool(hKey, cfg->DebugNoArbDirectStateAccess, &cfgmask->DebugNoArbDirectStateAccess, _T("DebugNoArbDirectStateAccess"));
+	cfg->DebugNoSamplerObjects = CfgReadBool(hKey, cfg->DebugNoSamplerObjects, &cfgmask->DebugNoSamplerObjects, _T("DebugNoSamplerObjects"));
+	cfg->DebugNoGpuShader4 = CfgReadBool(hKey, cfg->DebugNoGpuShader4, &cfgmask->DebugNoGpuShader4, _T("DebugNoGpuShader4"));
+	cfg->DebugNoGLSL130 = CfgReadBool(hKey, cfg->DebugNoGLSL130, &cfgmask->DebugNoGLSL130, _T("DebugNoGLSL130"));
+	cfg->DebugUploadAfterUnlock = CfgReadBool(hKey, cfg->DebugUploadAfterUnlock, &cfgmask->DebugUploadAfterUnlock, _T("DebugUploadAfterUnlock"));
+	cfg->DebugBlendDestColorKey = CfgReadBool(hKey, cfg->DebugBlendDestColorKey, &cfgmask->DebugBlendDestColorKey, _T("DebugBlendDestColorKey"));
+	cfg->DebugNoMouseHooks = CfgReadBool(hKey, cfg->DebugNoMouseHooks, &cfgmask->DebugNoMouseHooks, _T("DebugNoMouseHooks"));
+	cfg->DebugNoPaletteRedraw = CfgReadBool(hKey, cfg->DebugNoPaletteRedraw, &cfgmask->DebugNoPaletteRedraw, _T("DebugNoPaletteRedraw"));
+	cfg->DebugMaxGLVersionMajor = CfgReadDWORD(hKey, cfg->DebugMaxGLVersionMajor, &cfgmask->DebugMaxGLVersionMajor, _T("DebugMaxGLVersionMajor"));
+	cfg->DebugMaxGLVersionMinor = CfgReadDWORD(hKey, cfg->DebugMaxGLVersionMinor, &cfgmask->DebugMaxGLVersionMinor, _T("DebugMaxGLVersionMinor"));
+	cfg->DebugTraceLevel = CfgReadDWORD(hKey, cfg->DebugTraceLevel, &cfgmask->DebugTraceLevel, _T("DebugTraceLevel"));
+	cfg->HackCrop640480to640400 = CfgReadBool(hKey, cfg->HackCrop640480to640400, &cfgmask->HackCrop640480to640400, _T("HackCrop640480to640400"));
+	cfg->HackAutoExpandViewport = CfgReadDWORDWithObsolete(hKey, cfg->HackAutoExpandViewport, &cfgmask->HackAutoExpandViewport, _T("HackAutoExpandViewport"),
 		1, _T("HackAutoScale512448to640480"));
-	cfg->HackAutoExpandViewportCompare = ReadDWORD(hKey, cfg->HackAutoExpandViewportCompare, &cfgmask->HackAutoExpandViewportCompare, _T("HackAutoExpandViewportCompare"));
-	cfg->HackAutoExpandViewportValue = ReadDWORD(hKey, cfg->HackAutoExpandViewportValue, &cfgmask->HackAutoExpandViewportValue, _T("HackAutoExpandViewportValue"));
-	cfg->HackNoTVRefresh = ReadBool(hKey, cfg->HackNoTVRefresh, &cfgmask->HackNoTVRefresh, _T("HackNoTVRefresh"));
-	cfg->HackSetCursor = ReadBool(hKey, cfg->HackSetCursor, &cfgmask->HackSetCursor, _T("HackSetCursor"));
-	cfg->HackPaletteDelay = ReadDWORD(hKey, cfg->HackPaletteDelay, &cfgmask->HackPaletteDelay, _T("HackPaletteDelay"));
-	cfg->HackPaletteVsync = ReadBool(hKey, cfg->HackPaletteVsync, &cfgmask->HackPaletteVsync, _T("HackPaletteVsync"));
-	cfg->HackAffinityMask = ReadQWORD(hKey, cfg->HackAffinityMask, &cfgmask->HackAffinityMask, _T("HackAffinityMask"));
+	cfg->HackAutoExpandViewportCompare = CfgReadDWORD(hKey, cfg->HackAutoExpandViewportCompare, &cfgmask->HackAutoExpandViewportCompare, _T("HackAutoExpandViewportCompare"));
+	cfg->HackAutoExpandViewportValue = CfgReadDWORD(hKey, cfg->HackAutoExpandViewportValue, &cfgmask->HackAutoExpandViewportValue, _T("HackAutoExpandViewportValue"));
+	cfg->HackNoTVRefresh = CfgReadBool(hKey, cfg->HackNoTVRefresh, &cfgmask->HackNoTVRefresh, _T("HackNoTVRefresh"));
+	cfg->HackSetCursor = CfgReadBool(hKey, cfg->HackSetCursor, &cfgmask->HackSetCursor, _T("HackSetCursor"));
+	cfg->HackPaletteDelay = CfgReadDWORD(hKey, cfg->HackPaletteDelay, &cfgmask->HackPaletteDelay, _T("HackPaletteDelay"));
+	cfg->HackPaletteVsync = CfgReadBool(hKey, cfg->HackPaletteVsync, &cfgmask->HackPaletteVsync, _T("HackPaletteVsync"));
+	cfg->HackAffinityMask = CfgReadQWORD(hKey, cfg->HackAffinityMask, &cfgmask->HackAffinityMask, _T("HackAffinityMask"));
+	cfg->WinUIOptOut = CfgReadBool(hKey, cfg->WinUIOptOut, &cfgmask->WinUIOptOut, _T("WinUIOptOut"));
 	if(!global && dll)
 	{
 		sizeout = 0;
@@ -833,19 +834,19 @@ void ReadSettings(HKEY hKey, DXGLCFG *cfg, DXGLCFG *mask, BOOL global, BOOL dll,
 	}
 }
 
-void WriteBool(HKEY hKey, BOOL value, BOOL mask, LPCTSTR name)
+void CfgWriteBool(HKEY hKey, BOOL value, BOOL mask, LPCTSTR name)
 {
 	const DWORD one = 1;
 	const DWORD zero = 0;
-	if(mask)
+	if (mask)
 	{
-		if(value) RegSetValueEx(hKey,name,0,REG_DWORD,(BYTE*)&one,4);
-		else RegSetValueEx(hKey,name,0,REG_DWORD,(BYTE*)&zero,4);
+		if (value) RegSetValueEx(hKey, name, 0, REG_DWORD, (BYTE*)&one, 4);
+		else RegSetValueEx(hKey, name, 0, REG_DWORD, (BYTE*)&zero, 4);
 	}
-	else RegDeleteValue(hKey,name);
+	else RegDeleteValue(hKey, name);
 }
 
-void WriteDWORDDeleteObsolete(HKEY hKey, DWORD value, DWORD mask, LPCTSTR name,
+void CfgWriteDWORDDeleteObsolete(HKEY hKey, DWORD value, DWORD mask, LPCTSTR name,
 	unsigned int obsolete_count, ...) // obsolete items are LPCTSTRs
 {
 	LPCTSTR obsolete;
@@ -862,24 +863,24 @@ void WriteDWORDDeleteObsolete(HKEY hKey, DWORD value, DWORD mask, LPCTSTR name,
 	else RegDeleteValue(hKey, name);
 }
 
-void WriteQWORD(HKEY hKey, ULONGLONG value, ULONGLONG mask, LPCTSTR name)
+void CfgWriteQWORD(HKEY hKey, ULONGLONG value, ULONGLONG mask, LPCTSTR name)
 {
 	if (mask) RegSetValueEx(hKey, name, 0, REG_BINARY, (BYTE*)&value, 8);
 	else RegDeleteValue(hKey, name);
 }
 
-void WriteDWORD(HKEY hKey, DWORD value, DWORD mask, LPCTSTR name)
+void CfgWriteDWORD(HKEY hKey, DWORD value, DWORD mask, LPCTSTR name)
 {
-	if(mask) RegSetValueEx(hKey,name,0,REG_DWORD,(BYTE*)&value,4);
-	else RegDeleteValue(hKey,name);
+	if (mask) RegSetValueEx(hKey, name, 0, REG_DWORD, (BYTE*)&value, 4);
+	else RegDeleteValue(hKey, name);
 }
-void WritePath(HKEY hKey, const TCHAR *path, const TCHAR *mask, LPCTSTR name)
+void CfgWritePath(HKEY hKey, const TCHAR *path, const TCHAR *mask, LPCTSTR name)
 {
-	if(mask[0]) RegSetValueEx(hKey,name,0,REG_SZ,(BYTE*)path,(DWORD)(_tcslen(path)+1)*sizeof(TCHAR));
-	else RegDeleteValue(hKey,name);
+	if (mask[0]) RegSetValueEx(hKey, name, 0, REG_SZ, (BYTE*)path, (DWORD)(_tcslen(path) + 1) * sizeof(TCHAR));
+	else RegDeleteValue(hKey, name);
 }
 
-void WriteFloatDeleteObsolete(HKEY hKey, float value, float mask, LPCTSTR name,
+void CfgWriteFloatDeleteObsolete(HKEY hKey, float value, float mask, LPCTSTR name,
 	unsigned int obsolete_count, ...) // obsolete items are LPCTSTRs
 {
 	LPCTSTR obsolete;
@@ -895,7 +896,7 @@ void WriteFloatDeleteObsolete(HKEY hKey, float value, float mask, LPCTSTR name,
 	if (fabsf(mask) > 0.5f) RegSetValueEx(hKey, name, 0, REG_DWORD, (BYTE*)&value, 4);
 	else RegDeleteValue(hKey, name);
 }
-void WriteFloat(HKEY hKey, float value, float mask, LPCTSTR name)
+void CfgWriteFloat(HKEY hKey, float value, float mask, LPCTSTR name)
 {
 	if (fabsf(mask) > 0.5f) RegSetValueEx(hKey, name, 0, REG_DWORD, (BYTE*)&value, 4);
 	else RegDeleteValue(hKey, name);
@@ -916,92 +917,92 @@ void WriteSettings(HKEY hKey, const DXGLCFG *cfg, const DXGLCFG *mask)
 	defaultmask.primaryscaley = 1.0f;
 	defaultmask.WindowScaleX = 1.0f;
 	defaultmask.WindowScaleY = 1.0f;
-	WriteDWORD(hKey,cfg->scaler,cfgmask->scaler,_T("ScalingMode"));
-	WriteDWORD(hKey, cfg->fullmode, cfgmask->fullmode, _T("FullscreenWindowMode"));
-	WriteBool(hKey,cfg->colormode,cfgmask->colormode,_T("ChangeColorDepth"));
-	WriteDWORDDeleteObsolete(hKey, cfg->postfilter, cfgmask->postfilter, _T("PostprocessFilter"),
+	CfgWriteDWORD(hKey, cfg->scaler, cfgmask->scaler, _T("ScalingMode"));
+	CfgWriteDWORD(hKey, cfg->fullmode, cfgmask->fullmode, _T("FullscreenWindowMode"));
+	CfgWriteBool(hKey, cfg->colormode, cfgmask->colormode, _T("ChangeColorDepth"));
+	CfgWriteDWORDDeleteObsolete(hKey, cfg->postfilter, cfgmask->postfilter, _T("PostprocessFilter"),
 		1, _T("FirstScaleFilter"));
-	WriteFloatDeleteObsolete(hKey, cfg->postsizex, cfgmask->postsizex, _T("PostprocessScaleX"),
+	CfgWriteFloatDeleteObsolete(hKey, cfg->postsizex, cfgmask->postsizex, _T("PostprocessScaleX"),
 		1, _T("FirstScaleX"));
-	WriteFloatDeleteObsolete(hKey, cfg->postsizey, cfgmask->postsizey, _T("PostprocessScaleY"),
+	CfgWriteFloatDeleteObsolete(hKey, cfg->postsizey, cfgmask->postsizey, _T("PostprocessScaleY"),
 		1, _T("FirstScaleY"));
-	WriteDWORD(hKey,cfg->scalingfilter,cfgmask->scalingfilter,_T("ScalingFilter"));
-	WriteDWORD(hKey, cfg->BltScale, cfgmask->BltScale, _T("BltScale"));
+	CfgWriteDWORD(hKey, cfg->scalingfilter, cfgmask->scalingfilter, _T("ScalingFilter"));
+	CfgWriteDWORD(hKey, cfg->BltScale, cfgmask->BltScale, _T("BltScale"));
 	// Removed for DXGL 0.5.13 release
 	// WriteDWORD(hKey, cfg->BltThreshold, cfgmask->BltThreshold, _T("BltThreshold"));
-	WriteDWORD(hKey,cfg->texfilter,cfgmask->texfilter,_T("TextureFilter"));
-	WriteDWORD(hKey,cfg->anisotropic,cfgmask->anisotropic,_T("AnisotropicFiltering"));
-	WriteDWORD(hKey,cfg->msaa,cfgmask->msaa,_T("Antialiasing"));
-	WriteDWORD(hKey,cfg->aspect3d,cfgmask->aspect3d,_T("AdjustAspectRatio"));
-	WriteDWORD(hKey, cfg->LowColorRendering, cfgmask->LowColorRendering, _T("LowColorRendering"));
-	WriteDWORD(hKey, cfg->EnableDithering, cfgmask->EnableDithering, _T("EnableDithering"));
-	WriteDWORD(hKey, cfg->LimitTextureFormats, cfgmask->LimitTextureFormats, _T("LimitTextureFormats"));
-	WriteDWORD(hKey, cfg->VertexBufferSize, cfgmask->VertexBufferSize, _T("VertexBufferSize"));
-	WriteDWORD(hKey, cfg->IndexBufferSize, cfgmask->IndexBufferSize, _T("IndexBufferSize"));
-	WriteDWORD(hKey, cfg->UnpackBufferSize, cfgmask->UnpackBufferSize, _T("UnpackBufferSize"));
-	WriteDWORD(hKey, cfg->CmdBufferSize, cfgmask->CmdBufferSize, _T("CmdBufferSize"));
-	WriteDWORD(hKey, cfg->MaxSpinCount, cfgmask->MaxSpinCount, _T("MaxSpinCount"));
-	WriteDWORD(hKey,cfg->primaryscale,cfgmask->primaryscale,_T("AdjustPrimaryResolution"));
-	WriteFloat(hKey,cfg->primaryscalex,cfgmask->primaryscalex,_T("PrimaryScaleX"));
-	WriteFloat(hKey,cfg->primaryscaley,cfgmask->primaryscaley,_T("PrimaryScaleY"));
-	WriteFloat(hKey, cfg->WindowScaleX, cfgmask->WindowScaleX, _T("WindowScaleX"));
-	WriteFloat(hKey, cfg->WindowScaleY, cfgmask->WindowScaleY, _T("WindowScaleY"));
-	WriteBool(hKey, cfg->EnableShader, cfgmask->EnableShader, _T("EnableShader"));
-	WritePath(hKey,cfg->shaderfile,cfgmask->shaderfile,_T("ShaderFile"));
-	WriteDWORD(hKey,cfg->SortModes,cfgmask->SortModes,_T("SortModes"));
-	WriteDWORD(hKey,cfg->AddColorDepths,cfgmask->AddColorDepths,_T("AddColorDepths"));
-	WriteDWORD(hKey,cfg->AddModes,cfgmask->AddModes,_T("AddModes"));
-	WriteDWORD(hKey, cfg->CustomResolutionX, cfgmask->CustomResolutionX, _T("CustomResolutionX"));
-	WriteDWORD(hKey, cfg->CustomResolutionY, cfgmask->CustomResolutionY, _T("CustomResolutionY"));
-	WriteDWORD(hKey, cfg->CustomRefresh, cfgmask->CustomRefresh, _T("CustomRefresh"));
-	WriteFloat(hKey, cfg->DisplayMultiplierX, cfgmask->DisplayMultiplierX, _T("DisplayMultiplierX"));
-	WriteFloat(hKey, cfg->DisplayMultiplierY, cfgmask->DisplayMultiplierY, _T("DisplayMultiplierY"));
-	WriteBool(hKey, cfg->UseSetDisplayConfig, cfgmask->UseSetDisplayConfig, _T("UseSetDisplayConfig"));
-	WriteDWORD(hKey, cfg->DarkMode, cfgmask->DarkMode, _T("DarkMode"));
-	WriteDWORD(hKey, cfg->WindowCorner, cfgmask->WindowCorner, _T("WindowCorner"));
-	WriteDWORD(hKey,cfg->vsync,cfgmask->vsync,_T("VSync"));
-	WriteDWORD(hKey,cfg->TextureFormat,cfgmask->TextureFormat,_T("TextureFormat"));
-	WriteDWORD(hKey,cfg->TexUpload,cfgmask->TexUpload,_T("TexUpload"));
-	WriteBool(hKey,cfg->SingleBufferDevice,cfgmask->SingleBufferDevice,_T("SingleBufferDevice"));
-	WriteDWORD(hKey, cfg->WindowPosition, cfgmask->WindowPosition, _T("WindowPosition"));
-	WriteBool(hKey, cfg->RememberWindowSize, cfgmask->RememberWindowSize, _T("RememberWindowSize"));
-	WriteBool(hKey, cfg->RememberWindowPosition, cfgmask->RememberWindowPosition, _T("RememberWindowPosition"));
-	WriteBool(hKey, cfg->NoResizeWindow, cfgmask->NoResizeWindow, _T("NoResizeWindow"));
-	WriteDWORD(hKey, cfg->WindowX, cfgmask->WindowX, _T("WindowX"));
-	WriteDWORD(hKey, cfg->WindowY, cfgmask->WindowY, _T("WindowY"));
-	WriteDWORD(hKey, cfg->WindowWidth, cfgmask->WindowWidth, _T("WindowWidth"));
-	WriteDWORD(hKey, cfg->WindowHeight, cfgmask->WindowHeight, _T("WindowHeight"));
-	WriteDWORD(hKey, cfg->WindowMaximized, cfgmask->WindowMaximized, _T("WindowMaximized"));
-	WriteDWORD(hKey, cfg->CaptureMouse, cfgmask->CaptureMouse, _T("CaptureMouse"));
-	WriteBool(hKey,cfg->Windows8Detected,cfgmask->Windows8Detected,_T("Windows8Detected"));
-	WriteBool(hKey, cfg->Windows10CUDetected, cfgmask->Windows10CUDetected, _T("Windows10CUDetected"));
-	WriteDWORD(hKey,cfg->DPIScale,cfgmask->DPIScale,_T("DPIScale"));
-	WriteFloat(hKey, cfg->aspect, cfgmask->aspect, _T("ScreenAspect"));
-	WriteBool(hKey, cfg->DebugNoExtFramebuffer, cfgmask->DebugNoExtFramebuffer, _T("DebugNoExtFramebuffer"));
-	WriteBool(hKey, cfg->DebugNoArbFramebuffer, cfgmask->DebugNoArbFramebuffer, _T("DebugNoArbFramebuffer"));
-	WriteBool(hKey, cfg->DebugNoES2Compatibility, cfgmask->DebugNoES2Compatibility, _T("DebugNoES2Compatibility"));
-	WriteBool(hKey, cfg->DebugNoExtDirectStateAccess, cfgmask->DebugNoExtDirectStateAccess, _T("DebugNoExtDirectStateAccess"));
-	WriteBool(hKey, cfg->DebugNoArbDirectStateAccess, cfgmask->DebugNoArbDirectStateAccess, _T("DebugNoArbDirectStateAccess"));
-	WriteBool(hKey, cfg->DebugNoSamplerObjects, cfgmask->DebugNoSamplerObjects, _T("DebugNoSamplerObjects"));
-	WriteBool(hKey, cfg->DebugNoGpuShader4, cfgmask->DebugNoGpuShader4, _T("DebugNoGpuShader4"));
-	WriteBool(hKey, cfg->DebugNoGLSL130, cfgmask->DebugNoGLSL130, _T("DebugNoGLSL130"));
-	WriteBool(hKey, cfg->DebugUploadAfterUnlock, cfgmask->DebugUploadAfterUnlock, _T("DebugUploadAfterUnlock"));
-	WriteBool(hKey, cfg->DebugBlendDestColorKey, cfgmask->DebugBlendDestColorKey, _T("DebugBlendDestColorKey"));
-	WriteBool(hKey, cfg->DebugNoMouseHooks, cfgmask->DebugNoMouseHooks, _T("DebugNoMouseHooks"));
-	WriteBool(hKey, cfg->DebugNoPaletteRedraw, cfgmask->DebugNoPaletteRedraw, _T("DebugNoPaletteRedraw"));
-	WriteDWORD(hKey, cfg->DebugMaxGLVersionMajor, cfgmask->DebugMaxGLVersionMajor, _T("DebugMaxGLVersionMajor"));
-	WriteDWORD(hKey, cfg->DebugMaxGLVersionMinor, cfgmask->DebugMaxGLVersionMinor, _T("DebugMaxGLVersionMinor"));
-	WriteDWORD(hKey, cfg->DebugTraceLevel, cfgmask->DebugTraceLevel, _T("DebugTraceLevel"));
-	WriteBool(hKey, cfg->HackCrop640480to640400, cfgmask->HackCrop640480to640400, _T("HackCrop640480to640400"));
-	WriteDWORDDeleteObsolete(hKey, cfg->HackAutoExpandViewport, cfgmask->HackAutoExpandViewport, _T("HackAutoExpandViewport"),
+	CfgWriteDWORD(hKey, cfg->texfilter, cfgmask->texfilter, _T("TextureFilter"));
+	CfgWriteDWORD(hKey, cfg->anisotropic, cfgmask->anisotropic, _T("AnisotropicFiltering"));
+	CfgWriteDWORD(hKey, cfg->msaa, cfgmask->msaa, _T("Antialiasing"));
+	CfgWriteDWORD(hKey, cfg->aspect3d, cfgmask->aspect3d, _T("AdjustAspectRatio"));
+	CfgWriteDWORD(hKey, cfg->LowColorRendering, cfgmask->LowColorRendering, _T("LowColorRendering"));
+	CfgWriteDWORD(hKey, cfg->EnableDithering, cfgmask->EnableDithering, _T("EnableDithering"));
+	CfgWriteDWORD(hKey, cfg->LimitTextureFormats, cfgmask->LimitTextureFormats, _T("LimitTextureFormats"));
+	CfgWriteDWORD(hKey, cfg->VertexBufferSize, cfgmask->VertexBufferSize, _T("VertexBufferSize"));
+	CfgWriteDWORD(hKey, cfg->IndexBufferSize, cfgmask->IndexBufferSize, _T("IndexBufferSize"));
+	CfgWriteDWORD(hKey, cfg->UnpackBufferSize, cfgmask->UnpackBufferSize, _T("UnpackBufferSize"));
+	CfgWriteDWORD(hKey, cfg->CmdBufferSize, cfgmask->CmdBufferSize, _T("CmdBufferSize"));
+	CfgWriteDWORD(hKey, cfg->MaxSpinCount, cfgmask->MaxSpinCount, _T("MaxSpinCount"));
+	CfgWriteDWORD(hKey, cfg->primaryscale, cfgmask->primaryscale, _T("AdjustPrimaryResolution"));
+	CfgWriteFloat(hKey, cfg->primaryscalex, cfgmask->primaryscalex, _T("PrimaryScaleX"));
+	CfgWriteFloat(hKey, cfg->primaryscaley, cfgmask->primaryscaley, _T("PrimaryScaleY"));
+	CfgWriteFloat(hKey, cfg->WindowScaleX, cfgmask->WindowScaleX, _T("WindowScaleX"));
+	CfgWriteFloat(hKey, cfg->WindowScaleY, cfgmask->WindowScaleY, _T("WindowScaleY"));
+	CfgWriteBool(hKey, cfg->EnableShader, cfgmask->EnableShader, _T("EnableShader"));
+	CfgWritePath(hKey, cfg->shaderfile, cfgmask->shaderfile, _T("ShaderFile"));
+	CfgWriteDWORD(hKey, cfg->SortModes, cfgmask->SortModes, _T("SortModes"));
+	CfgWriteDWORD(hKey, cfg->AddColorDepths, cfgmask->AddColorDepths, _T("AddColorDepths"));
+	CfgWriteDWORD(hKey, cfg->AddModes, cfgmask->AddModes, _T("AddModes"));
+	CfgWriteDWORD(hKey, cfg->CustomResolutionX, cfgmask->CustomResolutionX, _T("CustomResolutionX"));
+	CfgWriteDWORD(hKey, cfg->CustomResolutionY, cfgmask->CustomResolutionY, _T("CustomResolutionY"));
+	CfgWriteDWORD(hKey, cfg->CustomRefresh, cfgmask->CustomRefresh, _T("CustomRefresh"));
+	CfgWriteFloat(hKey, cfg->DisplayMultiplierX, cfgmask->DisplayMultiplierX, _T("DisplayMultiplierX"));
+	CfgWriteFloat(hKey, cfg->DisplayMultiplierY, cfgmask->DisplayMultiplierY, _T("DisplayMultiplierY"));
+	CfgWriteBool(hKey, cfg->UseSetDisplayConfig, cfgmask->UseSetDisplayConfig, _T("UseSetDisplayConfig"));
+	CfgWriteDWORD(hKey, cfg->DarkMode, cfgmask->DarkMode, _T("DarkMode"));
+	CfgWriteDWORD(hKey, cfg->WindowCorner, cfgmask->WindowCorner, _T("WindowCorner"));
+	CfgWriteDWORD(hKey, cfg->vsync, cfgmask->vsync, _T("VSync"));
+	CfgWriteDWORD(hKey, cfg->TextureFormat, cfgmask->TextureFormat, _T("TextureFormat"));
+	CfgWriteDWORD(hKey, cfg->TexUpload, cfgmask->TexUpload, _T("TexUpload"));
+	CfgWriteBool(hKey, cfg->SingleBufferDevice, cfgmask->SingleBufferDevice, _T("SingleBufferDevice"));
+	CfgWriteDWORD(hKey, cfg->WindowPosition, cfgmask->WindowPosition, _T("WindowPosition"));
+	CfgWriteBool(hKey, cfg->RememberWindowSize, cfgmask->RememberWindowSize, _T("RememberWindowSize"));
+	CfgWriteBool(hKey, cfg->RememberWindowPosition, cfgmask->RememberWindowPosition, _T("RememberWindowPosition"));
+	CfgWriteBool(hKey, cfg->NoResizeWindow, cfgmask->NoResizeWindow, _T("NoResizeWindow"));
+	CfgWriteDWORD(hKey, cfg->WindowX, cfgmask->WindowX, _T("WindowX"));
+	CfgWriteDWORD(hKey, cfg->WindowY, cfgmask->WindowY, _T("WindowY"));
+	CfgWriteDWORD(hKey, cfg->WindowWidth, cfgmask->WindowWidth, _T("WindowWidth"));
+	CfgWriteDWORD(hKey, cfg->WindowHeight, cfgmask->WindowHeight, _T("WindowHeight"));
+	CfgWriteDWORD(hKey, cfg->WindowMaximized, cfgmask->WindowMaximized, _T("WindowMaximized"));
+	CfgWriteDWORD(hKey, cfg->CaptureMouse, cfgmask->CaptureMouse, _T("CaptureMouse"));
+	CfgWriteBool(hKey, cfg->Windows8Detected, cfgmask->Windows8Detected, _T("Windows8Detected"));
+	CfgWriteBool(hKey, cfg->Windows10CUDetected, cfgmask->Windows10CUDetected, _T("Windows10CUDetected"));
+	CfgWriteDWORD(hKey, cfg->DPIScale, cfgmask->DPIScale, _T("DPIScale"));
+	CfgWriteFloat(hKey, cfg->aspect, cfgmask->aspect, _T("ScreenAspect"));
+	CfgWriteBool(hKey, cfg->DebugNoExtFramebuffer, cfgmask->DebugNoExtFramebuffer, _T("DebugNoExtFramebuffer"));
+	CfgWriteBool(hKey, cfg->DebugNoArbFramebuffer, cfgmask->DebugNoArbFramebuffer, _T("DebugNoArbFramebuffer"));
+	CfgWriteBool(hKey, cfg->DebugNoES2Compatibility, cfgmask->DebugNoES2Compatibility, _T("DebugNoES2Compatibility"));
+	CfgWriteBool(hKey, cfg->DebugNoExtDirectStateAccess, cfgmask->DebugNoExtDirectStateAccess, _T("DebugNoExtDirectStateAccess"));
+	CfgWriteBool(hKey, cfg->DebugNoArbDirectStateAccess, cfgmask->DebugNoArbDirectStateAccess, _T("DebugNoArbDirectStateAccess"));
+	CfgWriteBool(hKey, cfg->DebugNoSamplerObjects, cfgmask->DebugNoSamplerObjects, _T("DebugNoSamplerObjects"));
+	CfgWriteBool(hKey, cfg->DebugNoGpuShader4, cfgmask->DebugNoGpuShader4, _T("DebugNoGpuShader4"));
+	CfgWriteBool(hKey, cfg->DebugNoGLSL130, cfgmask->DebugNoGLSL130, _T("DebugNoGLSL130"));
+	CfgWriteBool(hKey, cfg->DebugUploadAfterUnlock, cfgmask->DebugUploadAfterUnlock, _T("DebugUploadAfterUnlock"));
+	CfgWriteBool(hKey, cfg->DebugBlendDestColorKey, cfgmask->DebugBlendDestColorKey, _T("DebugBlendDestColorKey"));
+	CfgWriteBool(hKey, cfg->DebugNoMouseHooks, cfgmask->DebugNoMouseHooks, _T("DebugNoMouseHooks"));
+	CfgWriteBool(hKey, cfg->DebugNoPaletteRedraw, cfgmask->DebugNoPaletteRedraw, _T("DebugNoPaletteRedraw"));
+	CfgWriteDWORD(hKey, cfg->DebugMaxGLVersionMajor, cfgmask->DebugMaxGLVersionMajor, _T("DebugMaxGLVersionMajor"));
+	CfgWriteDWORD(hKey, cfg->DebugMaxGLVersionMinor, cfgmask->DebugMaxGLVersionMinor, _T("DebugMaxGLVersionMinor"));
+	CfgWriteDWORD(hKey, cfg->DebugTraceLevel, cfgmask->DebugTraceLevel, _T("DebugTraceLevel"));
+	CfgWriteBool(hKey, cfg->HackCrop640480to640400, cfgmask->HackCrop640480to640400, _T("HackCrop640480to640400"));
+	CfgWriteDWORDDeleteObsolete(hKey, cfg->HackAutoExpandViewport, cfgmask->HackAutoExpandViewport, _T("HackAutoExpandViewport"),
 		1, _T("HackAutoScale512448to640480"));
-	WriteDWORD(hKey, cfg->HackAutoExpandViewportCompare, cfgmask->HackAutoExpandViewportCompare, _T("HackAutoExpandViewportCompare"));
-	WriteDWORD(hKey, cfg->HackAutoExpandViewportValue, cfgmask->HackAutoExpandViewportValue, _T("HackAutoExpandViewportValue"));
-	WriteBool(hKey, cfg->HackNoTVRefresh, cfgmask->HackNoTVRefresh, _T("HackNoTVRefresh"));
-	WriteBool(hKey, cfg->HackSetCursor, cfgmask->HackSetCursor, _T("HackSetCursor"));
-	WriteDWORD(hKey, cfg->HackPaletteDelay, cfgmask->HackPaletteDelay, _T("HackPaletteDelay"));
-	WriteDWORD(hKey, cfg->HackPaletteVsync, cfgmask->HackPaletteVsync, _T("HackPaletteVsync"));
-	WriteQWORD(hKey, cfg->HackAffinityMask, cfgmask->HackAffinityMask, _T("HackAffinityMask"));
+	CfgWriteDWORD(hKey, cfg->HackAutoExpandViewportCompare, cfgmask->HackAutoExpandViewportCompare, _T("HackAutoExpandViewportCompare"));
+	CfgWriteDWORD(hKey, cfg->HackAutoExpandViewportValue, cfgmask->HackAutoExpandViewportValue, _T("HackAutoExpandViewportValue"));
+	CfgWriteBool(hKey, cfg->HackNoTVRefresh, cfgmask->HackNoTVRefresh, _T("HackNoTVRefresh"));
+	CfgWriteBool(hKey, cfg->HackSetCursor, cfgmask->HackSetCursor, _T("HackSetCursor"));
+	CfgWriteDWORD(hKey, cfg->HackPaletteDelay, cfgmask->HackPaletteDelay, _T("HackPaletteDelay"));
+	CfgWriteDWORD(hKey, cfg->HackPaletteVsync, cfgmask->HackPaletteVsync, _T("HackPaletteVsync"));
+	CfgWriteQWORD(hKey, cfg->HackAffinityMask, cfgmask->HackAffinityMask, _T("HackAffinityMask"));
 }
 
 TCHAR newregname[MAX_PATH+65];
@@ -2082,14 +2083,14 @@ void SaveWindowSettings(const DXGLCFG *cfg)
 	{
 		if (cfg->RememberWindowPosition)
 		{
-			WriteDWORD(hKey, cfg->WindowX, 1, _T("WindowX"));
-			WriteDWORD(hKey, cfg->WindowY, 1, _T("WindowY"));
+			CfgWriteDWORD(hKey, cfg->WindowX, 1, _T("WindowX"));
+			CfgWriteDWORD(hKey, cfg->WindowY, 1, _T("WindowY"));
 		}
 		if (cfg->RememberWindowSize)
 		{
-			WriteDWORD(hKey, cfg->WindowWidth, 1, _T("WindowWidth"));
-			WriteDWORD(hKey, cfg->WindowHeight, 1, _T("WindowHeight"));
-			WriteDWORD(hKey, cfg->WindowMaximized, 1, _T("WindowMaximized"));
+			CfgWriteDWORD(hKey, cfg->WindowWidth, 1, _T("WindowWidth"));
+			CfgWriteDWORD(hKey, cfg->WindowHeight, 1, _T("WindowHeight"));
+			CfgWriteDWORD(hKey, cfg->WindowMaximized, 1, _T("WindowMaximized"));
 		}
 		RegCloseKey(hKey);
 	}

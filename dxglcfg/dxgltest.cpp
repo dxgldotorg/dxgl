@@ -46,6 +46,7 @@ extern DXGLCFG currcfg;
 extern DWORD lastdark;
 extern DWORD lastdpi;
 extern int comlevel;
+extern app_setting *apps;
 int GetCOMLevel();
 int SetCOMLevel(int level);
 void EnableDarkModeForMainDialog(HWND hDialog);
@@ -170,12 +171,34 @@ int dllboxes[] = {
 	IDC_DDVER,
 };
 
+HHOOK SaveDiscardHook = NULL;
+LRESULT CALLBACK SaveDiscardHookProc(int nCode, WPARAM wParam, LPARAM lParam)
+{
+	HWND hwnd;
+	if(nCode == HCBT_ACTIVATE)
+	{ 
+		hwnd = (HWND)wParam;
+		SetDlgItemText(hwnd, IDYES, _T("&Save"));
+		SetDlgItemText(hwnd, IDNO, _T("&Discard"));
+		UnhookWindowsHookEx(SaveDiscardHook);
+		SaveDiscardHook = NULL;
+	}
+	return CallNextHookEx(SaveDiscardHook, nCode, wParam, lParam);
+}
+
+#ifdef _M_X64
+static const TCHAR regkeyglobal[] = _T("Software\\DXGL\\Global_x64");
+#else
+static const TCHAR regkeyglobal[] = _T("Software\\DXGL\\Global");
+#endif
+
 INT_PTR CALLBACK AboutTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
 {
 	HMODULE mod_ddraw;
 	int i;
 	tstring ver;
 	RECT r;
+	HKEY hKey;
 	switch(Msg)
 	{
 	case WM_INITDIALOG:
@@ -250,6 +273,27 @@ INT_PTR CALLBACK AboutTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPa
 	case WM_COMMAND:
 		switch(LOWORD(wParam))
 		{
+		case IDC_WINUIOPTIN:
+			if (IsWindowEnabled(GetDlgItem(hDialog, IDC_APPLY)))
+			{
+				SaveDiscardHook = SetWindowsHookEx(WH_CBT, SaveDiscardHookProc, NULL, GetCurrentThreadId());
+				i = MessageBox(hDialog, _T("You have unsaved changes to your configuration.\r\n\
+Do you want to save or discard your changes?"),
+_T("Notice"), MB_YESNO | MB_ICONQUESTION);
+				if(i == IDYES)
+				{
+					SaveChanges(hDialog);
+					if (comlevel != GetCOMLevel()) SetCOMLevel(comlevel);
+				}
+				RegCreateKeyEx(HKEY_CURRENT_USER, regkeyglobal, 0, NULL, 0, KEY_ALL_ACCESS, NULL, &hKey, NULL);
+				if (hKey)
+				{
+					CfgWriteBool(hKey, 0, 1, _T("WinUIOptOut"));
+					RegCloseKey(hKey);
+				}
+				EndDialog(hDialog, IDRETRY);
+			}
+			break;
 		case IDC_DXDIAG:
 			_spawnlp(_P_NOWAIT,"dxdiag.exe","dxdiag.exe",NULL);
 			break;

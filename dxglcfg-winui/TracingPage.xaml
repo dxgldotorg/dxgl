@@ -52,9 +52,9 @@
                         <Button Name="dxglcfg_TraceReset" Content="Reset" />
                     </local:SettingsCardControl>
                     <InfoBar IsOpen="True" Severity="Informational" IsClosable="False"
-                             Message="Certain tracing options may severely affect performance.  Please only enable for testing."></InfoBar>
+                             Message="Certain tracing options may severely affect performance.  Please only enable for testing." />
                     <InfoBar Name="dxglcfg_Tracex64Notice" IsOpen="True" Severity="Warning" IsClosable="False"
-                             Message="Tracing is not currently supported on x64 systems, and may result in unexpected behavior."></InfoBar>
+                             Message="Tracing is not currently supported on x64 systems, and may result in unexpected behavior." />
                     <local:SettingsCardControl Header="Standard logging options" HeaderVerticalAlignment="Top">
                         <StackPanel Orientation="Vertical">
                             <CheckBox Name="dxglcfg_TraceLogSysInfo" Content="Log system information" />

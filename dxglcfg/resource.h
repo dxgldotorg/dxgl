@@ -176,7 +176,8 @@
 #define IDC_ABOUTTEXT                           2701
 #define IDC_DDTYPE                              2702
 #define IDC_DDVER                               2703
-#define IDC_DXDIAG                              2704
+#define IDC_WINUIOPTIN                          2704
+#define IDC_DXDIAG                              2705
 
 // Controls - Shader Test Dialog Common
 #define IDC_DISPLAY                             2801

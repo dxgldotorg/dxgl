@@ -76,6 +76,10 @@ namespace winrt::dxglcfg_winui::implementation
         {
             RootFrame().Navigate(xaml_typename<dxglcfg_winui::TestGraphicsPage>());
         }
+        else if (name == L"TabAbout")
+        {
+            RootFrame().Navigate(xaml_typename<dxglcfg_winui::AboutPage>());
+        }
         else
         {
             RootFrame().Content(nullptr);

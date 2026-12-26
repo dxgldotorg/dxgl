@@ -869,6 +869,7 @@ void EnableDarkModeForMainDialog(HWND hDialog)
 	SendMessage(hTabs[8], WM_THEMECHANGED, 0, 0);
 	MakeEditDark(GetDlgItem(hTabs[8], IDC_DDTYPE));
 	MakeEditDark(GetDlgItem(hTabs[8], IDC_DDVER));
+	MakeButtonDark(GetDlgItem(hTabs[8], IDC_WINUIOPTIN));
 	MakeButtonDark(GetDlgItem(hTabs[8], IDC_DXDIAG));
 	InvalidateRect(hDialog, NULL, TRUE);
 }
@@ -1119,19 +1120,6 @@ void EnableDarkModeForWindowStyleTest(HWND hDialog)
 	MakeButtonDark(GetDlgItem(hDialog, IDC_MOVESIZECLIENT));
 	InvalidateRect(hDialog, NULL, TRUE);
 }
-
-typedef struct
-{
-	LPTSTR regkey;
-	LPTSTR name;
-	HICON icon;
-	BOOL icon_shared;
-	BOOL dirty;
-	DXGLCFG cfg;
-	DXGLCFG mask;
-	TCHAR path[MAX_PATH];
-	BOOL builtin;
-} app_setting;
 
 TCHAR exe_filter[] = _T("Program Files\0*.exe\0All Files\0*.*\0\0");
 
@@ -6047,6 +6035,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 	SYSTEM_INFO sysinfo;
 	MINMAXINFO *minmax;
 	HDROP hDrop;
+	HMODULE hDxglcfg_winui;
 	//DWORD threadid;
 	switch (Msg)
 	{
@@ -6835,6 +6824,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 			RegCloseKey(hKey);
 		}
 		hKey = NULL;
+		hDxglcfg_winui = LoadLibrary(_T("dxglcfg-winui.dll"));
+		if (hDxglcfg_winui) FreeLibrary(hDxglcfg_winui);
+		else DestroyWindow(GetDlgItem(hTabs[8], IDC_WINUIOPTIN));
 		// Add installed programs
 		current_app = 1;
 		appcount = 1;
@@ -6992,7 +6984,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 		if(token) CloseHandle(token);
 		/*SendMessage(hProgressWnd, WM_USER+1, 0, 0);
 		SetForegroundWindow(hWnd);*/
-		GetCurrentConfig(&currcfg, FALSE);
 		lastdark = currcfg.DarkMode;
 		lastdpi = currcfg.DPIScale;
 		EnableDarkModeForMainDialog(hWnd);
@@ -7614,6 +7605,7 @@ int StartDXGLCFGWinUI()
 	int error;
 	if ((osver.dwMajorVersion < 10) || (osver.dwBuildNumber < 17763)) return 0; // Bail out if not running Windows 10 1809+
 	if (_wine_get_version) return 0; // Don't attempt to launch under Wine
+	if (currcfg.WinUIOptOut) return 0; // Respect opt out
 	hDxglcfg_winui = LoadLibrary(_T("dxglcfg-winui.dll"));
 	if (hDxglcfg_winui)
 	{
@@ -7815,6 +7807,7 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCm
 		return 0;
 	}
 	LoadParams(lpCmdLine);
+	GetCurrentConfig(&currcfg, FALSE);
 	result = StartDXGLCFGWinUI();
 	if(!result) result = DialogBox(hInstance,MAKEINTRESOURCE(IDD_DXGLCFG),0,(DLGPROC)DXGLCfgCallback);
 	if (hMutex) ReleaseMutex(hMutex);

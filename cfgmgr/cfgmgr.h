@@ -124,6 +124,8 @@ typedef struct
 	BOOL ParsedAddColorDepths;
 	BOOL ParsedAddModes;
 	TCHAR regkey[MAX_PATH + 80];
+	// WinUI opt out
+	BOOL WinUIOptOut;
 	// For parsing .ini file
 	TCHAR inipath[MAX_PATH];
 	// System information
@@ -141,6 +143,19 @@ typedef struct
 
 typedef struct
 {
+	LPTSTR regkey;
+	LPTSTR name;
+	HICON icon;
+	BOOL icon_shared;
+	BOOL dirty;
+	DXGLCFG cfg;
+	DXGLCFG mask;
+	TCHAR path[MAX_PATH];
+	BOOL builtin;
+} app_setting;
+
+typedef struct
+{
 	TCHAR InstallPath[MAX_PATH + 1];
 	WCHAR InstallPathLowercase[MAX_PATH + 1];
 	TCHAR EXEFile[MAX_PATH + 1];
@@ -151,6 +166,29 @@ typedef struct
 	TCHAR PathHashString[65];
 	BOOL exe_found;
 } CFGREG;
+
+BOOL CfgReadBool(HKEY hKey, BOOL original, BOOL *mask, LPCTSTR value);
+DWORD CfgReadDeprecatedBool(HKEY hKey, DWORD original, DWORD *mask, LPCTSTR value, DWORD true_value, DWORD false_value);
+DWORD CfgReadDWORDWithObsolete(HKEY hKey, DWORD original, DWORD *mask, LPCTSTR value,
+	unsigned int obsolete_count, ...); // obsolete items are LPCTSTRs
+ULONGLONG CfgReadQWORD(HKEY hKey, ULONGLONG original, ULONGLONG *mask, LPCTSTR value);
+DWORD CfgReadDWORD(HKEY hKey, DWORD original, DWORD *mask, LPCTSTR value);
+void CfgReadWindowPos(HKEY hKey, DXGLCFG *cfg, DXGLCFG *cfgmask);
+float CfgReadFloatWithObsolete(HKEY hKey, float original, float *mask, LPCTSTR value,
+	unsigned int obsolete_count, ...); // obsolete items are LPCTSTRs
+float CfgReadFloat(HKEY hKey, float original, float *mask, LPCTSTR value);
+void CfgReadPath(HKEY hKey, TCHAR *path, TCHAR *mask, LPCTSTR value);
+
+void CfgWriteBool(HKEY hKey, BOOL value, BOOL mask, LPCTSTR name);
+void CfgWriteDWORDDeleteObsolete(HKEY hKey, DWORD value, DWORD mask, LPCTSTR name,
+	unsigned int obsolete_count, ...); // obsolete items are LPCTSTRs
+void CfgWriteQWORD(HKEY hKey, ULONGLONG value, ULONGLONG mask, LPCTSTR name);
+void CfgWriteDWORD(HKEY hKey, DWORD value, DWORD mask, LPCTSTR name);
+void CfgWritePath(HKEY hKey, const TCHAR *path, const TCHAR *mask, LPCTSTR name);
+void CfgWriteFloatDeleteObsolete(HKEY hKey, float value, float mask, LPCTSTR name,
+	unsigned int obsolete_count, ...); // obsolete items are LPCTSTRs
+void CfgWriteFloat(HKEY hKey, float value, float mask, LPCTSTR name);
+
 
 void ReadSettings(HKEY hKey, DXGLCFG *cfg, DXGLCFG *mask, BOOL global, BOOL dll, LPTSTR dir);
 void WriteSettings(HKEY hKey, const DXGLCFG *cfg, const DXGLCFG *mask);

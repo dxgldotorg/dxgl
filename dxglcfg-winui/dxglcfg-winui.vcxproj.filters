@@ -34,6 +34,9 @@
     <Page Include="TestGraphicsPage.xaml">
       <Filter>XAML Files\Settings pages</Filter>
     </Page>
+    <Page Include="AboutPage.xaml">
+      <Filter>XAML Files\Settings pages</Filter>
+    </Page>
   </ItemGroup>
   <ItemGroup>
     <Midl Include="MainWindow.idl" />
