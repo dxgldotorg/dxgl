@@ -70,19 +70,6 @@ static const TCHAR profilespath[] = _T("Software\\DXGL\\Profiles");
 static const TCHAR profilespath2[] = _T("Software\\DXGL\\Profiles\\");
 #endif
 
-typedef struct
-{
-	LPTSTR regkey;
-	LPTSTR name;
-	HICON icon;
-	BOOL icon_shared;
-	BOOL dirty;
-	DXGLCFG cfg;
-	DXGLCFG mask;
-	TCHAR path[MAX_PATH];
-	BOOL builtin;
-} app_setting;
-
 TCHAR exe_filter[] = _T("Program Files\0*.exe\0All Files\0*.*\0\0");
 
 app_setting *apps;

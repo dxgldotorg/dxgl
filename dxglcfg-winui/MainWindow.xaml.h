@@ -24,10 +24,16 @@ namespace winrt::dxglcfg_winui::implementation
     struct MainWindow : MainWindowT<MainWindow>
     {
         MainWindow();
+        void InitializeComponent();
+        winrt::fire_and_forget SetTitleIcon();
         void DXGLCFG_PaneToggleRequested(winrt::Windows::Foundation::IInspectable const &sender,
             winrt::Windows::Foundation::IInspectable const &e);
         void MainNav_SelectionChanged(winrt::Microsoft::UI::Xaml::Controls::NavigationView const& sender,
             winrt::Microsoft::UI::Xaml::Controls::NavigationViewSelectionChangedEventArgs const& args);
+    private:
+        static LRESULT CALLBACK SubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR refdata);
+        HWND hwnd = NULL;
+        winrt::Microsoft::UI::Xaml::UIElement xamlroot{ nullptr };
     };
 }
 

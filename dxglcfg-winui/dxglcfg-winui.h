@@ -19,7 +19,24 @@
 #ifndef _DXGLCFG_WINUI_H
 #define _DXGLCFG_WINUI_H
 
-winrt::fire_and_forget DXGLCFGWindow_Create(winrt::dxglcfg_winui::implementation::MainWindow &window);
+#ifdef _M_X64
+const TCHAR installdir[] = _T("InstallDir_x64");
+const TCHAR regglobal[] = _T("Global_x64");
+const TCHAR profilespath[] = _T("Software\\DXGL\\Profiles_x64");
+const TCHAR profilespath2[] = _T("Software\\DXGL\\Profiles_x64\\");
+const TCHAR dxglcfgname[] = _T("DXGL Config (x64)");
+#else
+const TCHAR installdir[] = _T("InstallDir");
+const TCHAR regglobal[] = _T("Global");
+const TCHAR profilespath[] = _T("Software\\DXGL\\Profiles");
+const TCHAR profilespath2[] = _T("Software\\DXGL\\Profiles\\");
+const TCHAR dxglcfgname[] = _T("DXGL Config");
+#endif
+
+extern DXGLCFG currcfg;
+
+extern HMODULE hDxglcfg;  // HMODULE for parent EXE to extract resources from
+
 int WINAPI RunDXGLConfigWinUI(void *rundxgltest, unsigned int tab, DWORD app);
 
 #endif //_DXGLCFG_WINUI_H
