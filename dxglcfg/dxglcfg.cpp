@@ -6067,7 +6067,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		apps = (app_setting *)malloc(maxapps*sizeof(app_setting));
 		apps[0].name = (TCHAR*)malloc(7 * sizeof(TCHAR));
 		_tcscpy(apps[0].name,_T("Global"));
-		apps[0].regkey = (TCHAR*)malloc(7 * sizeof(TCHAR));
+		apps[0].regkey = (TCHAR*)malloc((_tcslen(regglobal)+1) * sizeof(TCHAR));
 		_tcscpy(apps[0].regkey,regglobal);
 		GetGlobalConfigWithMask(&apps[0].cfg, &apps[0].mask, FALSE);
 		cfg = &apps[0].cfg;
