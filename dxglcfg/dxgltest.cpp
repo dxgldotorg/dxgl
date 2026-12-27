@@ -280,19 +280,19 @@ INT_PTR CALLBACK AboutTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPa
 				i = MessageBox(hDialog, _T("You have unsaved changes to your configuration.\r\n\
 Do you want to save or discard your changes?"),
 _T("Notice"), MB_YESNO | MB_ICONQUESTION);
-				if(i == IDYES)
+				if (i == IDYES)
 				{
 					SaveChanges(hDialog);
 					if (comlevel != GetCOMLevel()) SetCOMLevel(comlevel);
 				}
-				RegCreateKeyEx(HKEY_CURRENT_USER, regkeyglobal, 0, NULL, 0, KEY_ALL_ACCESS, NULL, &hKey, NULL);
-				if (hKey)
-				{
-					CfgWriteBool(hKey, 0, 1, _T("WinUIOptOut"));
-					RegCloseKey(hKey);
-				}
-				EndDialog(hDialog, IDRETRY);
 			}
+			RegCreateKeyEx(HKEY_CURRENT_USER, regkeyglobal, 0, NULL, 0, KEY_ALL_ACCESS, NULL, &hKey, NULL);
+			if (hKey)
+			{
+				CfgWriteBool(hKey, 0, 1, _T("WinUIOptOut"));
+				RegCloseKey(hKey);
+			}
+			EndDialog(hDialog, IDRETRY);
 			break;
 		case IDC_DXDIAG:
 			_spawnlp(_P_NOWAIT,"dxdiag.exe","dxdiag.exe",NULL);
