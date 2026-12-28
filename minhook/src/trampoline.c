@@ -1,4 +1,4 @@
-﻿/*
+/*
  *  MinHook - The Minimalistic API Hooking Library for x64/x86
  *  Copyright (C) 2009-2017 Tsuda Kageyu.
  *  All rights reserved.
@@ -137,7 +137,7 @@ BOOL CreateTrampolineFunction(PTRAMPOLINE ct)
 #if defined(_M_X64) || defined(__x86_64__)
             jmp.address = pOldInst;
 #else
-            jmp.operand = (UINT32)(pOldInst - (pNewInst + sizeof(jmp)));
+            jmp.operand = (INT32)(pOldInst - (pNewInst + sizeof(jmp)));
 #endif
             pCopySrc = &jmp;
             copySize = sizeof(jmp);
@@ -177,7 +177,7 @@ BOOL CreateTrampolineFunction(PTRAMPOLINE ct)
 #if defined(_M_X64) || defined(__x86_64__)
             call.address = dest;
 #else
-            call.operand = (UINT32)(dest - (pNewInst + sizeof(call)));
+            call.operand = (INT32)(dest - (pNewInst + sizeof(call)));
 #endif
             pCopySrc = &call;
             copySize = sizeof(call);
@@ -204,7 +204,7 @@ BOOL CreateTrampolineFunction(PTRAMPOLINE ct)
 #if defined(_M_X64) || defined(__x86_64__)
                 jmp.address = dest;
 #else
-                jmp.operand = (UINT32)(dest - (pNewInst + sizeof(jmp)));
+                jmp.operand = (INT32)(dest - (pNewInst + sizeof(jmp)));
 #endif
                 pCopySrc = &jmp;
                 copySize = sizeof(jmp);
@@ -215,7 +215,7 @@ BOOL CreateTrampolineFunction(PTRAMPOLINE ct)
         }
         else if ((hs.opcode & 0xF0) == 0x70
             || (hs.opcode & 0xFC) == 0xE0
-            || (hs.opcode2 & 0xF0) == 0x80)
+            || (hs.opcode == 0x0F && (hs.opcode2 & 0xF0) == 0x80))
         {
             // Direct relative Jcc
             ULONG_PTR dest = pOldInst + hs.len;
@@ -247,7 +247,7 @@ BOOL CreateTrampolineFunction(PTRAMPOLINE ct)
                 jcc.address = dest;
 #else
                 jcc.opcode1 = 0x80 | cond;
-                jcc.operand = (UINT32)(dest - (pNewInst + sizeof(jcc)));
+                jcc.operand = (INT32)(dest - (pNewInst + sizeof(jcc)));
 #endif
                 pCopySrc = &jcc;
                 copySize = sizeof(jcc);
@@ -259,6 +259,11 @@ BOOL CreateTrampolineFunction(PTRAMPOLINE ct)
 
             // Complete the function if not in a branch.
             finished = (pOldInst >= jmpDest);
+        }
+        else if (hs.flags & F_RELATIVE)
+        {
+            // Other relative instructions, such as XBEGIN, are not supported.
+            return FALSE;
         }
 
         // Can't alter the instruction length in a branch.
@@ -276,6 +281,30 @@ BOOL CreateTrampolineFunction(PTRAMPOLINE ct)
         ct->oldIPs[ct->nIP] = oldPos;
         ct->newIPs[ct->nIP] = newPos;
         ct->nIP++;
+
+#if defined(_M_X64) || defined(__x86_64__)
+        // CALL_ABS and JCC_ABS have a second instruction, map it as well. Keep it
+        // after the entry above, the first match is used for old to new mapping.
+        if (pCopySrc == &call || pCopySrc == &jcc)
+        {
+            if (ct->nIP >= ARRAYSIZE(ct->oldIPs))
+                return FALSE;
+
+            if (pCopySrc == &call)
+            {
+                // JMP +10: the call has returned, continue after it.
+                ct->oldIPs[ct->nIP] = oldPos + hs.len;
+                ct->newIPs[ct->nIP] = newPos + 6;
+            }
+            else
+            {
+                // JMP [RIP+6]: the flags are unchanged, evaluate the original Jcc again.
+                ct->oldIPs[ct->nIP] = oldPos;
+                ct->newIPs[ct->nIP] = newPos + 2;
+            }
+            ct->nIP++;
+        }
+#endif
 
         // Avoid using memcpy to reduce the footprint.
 #ifndef ALLOW_INTRINSICS
