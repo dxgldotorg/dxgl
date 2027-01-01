@@ -1,5 +1,5 @@
 // DXGL
-// Copyright (C) 2011-2026 William Feely
+// Copyright (C) 2011-2027 William Feely
 
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public
@@ -26,7 +26,7 @@ static HINSTANCE hinstance;
 bool gradientavailable;
 BOOL (WINAPI *_GradientFill)(HDC hdc, TRIVERTEX* pVertices, ULONG nVertices, void* pMesh, ULONG nMeshElements, DWORD dwMode) = NULL;
 BOOL(WINAPI* IsDXGLDDraw)() = NULL; 
-extern BOOL modelistdirty;
+extern CFGDATA cfgdata;
 extern BOOL usedarkmode;
 const COLORREF darkbackground = 0x202020;
 const COLORREF darktabbackground = 0x262626;
@@ -513,7 +513,7 @@ Please start the test again after DXGL Config restarts."), _T("Notice"), MB_OK |
 							}
 							if (comlevel != GetCOMLevel()) SetCOMLevel(comlevel);
 					}
-					if (modelistdirty) ResetModeList(hWnd);
+					if (cfgdata.modelistdirty) ResetModeList(hWnd);
 				}
 				if (SendDlgItemMessage(hWnd, IDC_RESIZABLE, BM_GETCHECK, 0, 0)) resizable = true;
 				else resizable = false;

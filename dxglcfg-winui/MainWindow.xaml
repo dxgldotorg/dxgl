@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
     DXGL
-    Copyright (C) 2026 William Feely
+    Copyright (C) 2026-2027 William Feely
     
     This library is free software; you can redistribute it an/or
     modify it under the terms of the GNU Lesser General Pulic
@@ -52,7 +52,7 @@
                 <HorizontalAlignment x:Key="TitleBarContentHorizontalAlignment">Stretch</HorizontalAlignment>
             </TitleBar.Resources>
             <TitleBar.Content>
-                <ComboBox x:Name="AppProfile" MaxWidth="580">
+                <ComboBox x:Name="AppProfile" HorizontalAlignment="Stretch" MaxWidth="580">
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Spacing="8">

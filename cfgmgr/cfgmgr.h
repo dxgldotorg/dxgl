@@ -1,5 +1,5 @@
 // DXGL
-// Copyright (C) 2011-2026 William Feely
+// Copyright (C) 2011-2027 William Feely
 // Portions copyright (C) 2018 Syahmi Azhar
 
 // This library is free software; you can redistribute it and/or
@@ -153,6 +153,21 @@ typedef struct
 	TCHAR path[MAX_PATH];
 	BOOL builtin;
 } app_setting;
+
+typedef struct
+{
+	app_setting *apps;
+	int appcount;
+	int maxapps;
+	DXGLCFG *selectedcfg;
+	DXGLCFG *selectedmask;
+	BOOL tristate;
+	DWORD current_app;
+	DWORD startup_app;
+	BOOL modelistdirty;
+	BOOL *dirty;
+	BOOL msaa_available;
+} CFGDATA;
 
 typedef struct
 {

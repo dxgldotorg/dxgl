@@ -1,5 +1,5 @@
 // DXGL
-// Copyright (C) 2011-2026 William Feely
+// Copyright (C) 2011-2027 William Feely
 // Portions copyright (C) 2018 Syahmi Azhar
 
 // This library is free software; you can redistribute it and/or
@@ -73,14 +73,11 @@
 #define WM_COPYGLOBALDATA 0x0049
 #endif
 
-DXGLCFG *cfg;
-DXGLCFG *cfgmask;
+CFGDATA cfgdata;
 DXGLCFG currcfg;
 DWORD lastdark;
 DWORD lastdpi;
-BOOL *dirty;
 static HINSTANCE hinstance;
-BOOL msaa_available = FALSE;
 const char *extensions_string = NULL;
 OSVERSIONINFO osver;
 TCHAR hlppath[MAX_PATH+16];
@@ -1123,16 +1120,9 @@ void EnableDarkModeForWindowStyleTest(HWND hDialog)
 
 TCHAR exe_filter[] = _T("Program Files\0*.exe\0All Files\0*.*\0\0");
 
-app_setting *apps = NULL;
-int appcount;
-int maxapps;
-DWORD current_app;
-DWORD startup_app;
-BOOL tristate;
 TCHAR strdefault[] = _T("(global default)");
 TCHAR strdefaultshort[] = _T("(default)");
 static unsigned int tabopen;
-BOOL modelistdirty = FALSE;
 
 static const TCHAR *colormodes[32] = {
 	_T("None"),
@@ -1596,10 +1586,10 @@ shipped with a custom DirectDraw library."), _T("Warning"), MB_OK | MB_ICONWARNI
 void SaveChanges(HWND hWnd)
 {
 	int i;
-	if(apps[0].dirty) SetGlobalConfig(&apps[0].cfg, &apps[0].mask);
-	for(i = 1; i < appcount; i++)
+	if(cfgdata.apps[0].dirty) SetGlobalConfig(&cfgdata.apps[0].cfg, &cfgdata.apps[0].mask);
+	for(i = 1; i < cfgdata.appcount; i++)
 	{
-		if(apps[i].dirty) SetConfig(&apps[i].cfg,&apps[i].mask,apps[i].regkey);
+		if(cfgdata.apps[i].dirty) SetConfig(&cfgdata.apps[i].cfg,&cfgdata.apps[i].mask, cfgdata.apps[i].regkey);
 	}
 	EnableWindow(GetDlgItem(hWnd,IDC_APPLY),FALSE);
 }
@@ -1607,9 +1597,9 @@ void SaveChanges(HWND hWnd)
 void DisableApplyButton(HWND hWnd)
 {
 	int i;
-	for (i = 0; i < appcount; i++)
+	for (i = 0; i < cfgdata.appcount; i++)
 	{
-		apps[i].dirty = FALSE;
+		cfgdata.apps[i].dirty = FALSE;
 	}
 	EnableWindow(GetDlgItem(hWnd,IDC_APPLY),FALSE);
 }
@@ -1830,7 +1820,7 @@ void SetGLCombo(HWND hWnd, int DlgItem, DWORD *major, DWORD *minor, DWORD *major
 			}
 			else position = 0;
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 		}
 		SendDlgItemMessage(hWnd, DlgItem, CB_SETCURSEL, position, 0);
 	}
@@ -2084,7 +2074,7 @@ DWORD GetRGBHex(HWND hWnd, int dlgitem, DWORD *mask)
 	SendDlgItemMessage(hWnd, dlgitem, WM_GETTEXT, 32, (LPARAM)buffer);
 	if ((buffer[0] == 0) || (!_tcsicmp(buffer, strdefaultshort)) || (!_tcsicmp(buffer, strdefault)))
 	{
-		if (!current_app)
+		if (!cfgdata.current_app)
 		{
 			*mask = 1;
 			return 1;
@@ -2108,7 +2098,7 @@ float GetFloat(HWND hWnd, int dlgitem, float *mask)
 	SendDlgItemMessage(hWnd, dlgitem, WM_GETTEXT, 32, (LPARAM)buffer);
 	if ((buffer[0] == 0) || (!_tcsicmp(buffer, strdefaultshort)) || (!_tcsicmp(buffer, strdefault)))
 	{
-		if (!current_app)
+		if (!cfgdata.current_app)
 		{
 			*mask = 1.0f;
 			return 1.0f;
@@ -2171,11 +2161,11 @@ void ProcessResolutionString(LPTSTR input)
 	}
 	if (!found) // Totally invalid, no numbers
 	{
-		if (current_app)
+		if (cfgdata.current_app)
 		{
-			cfgmask->CustomResolutionX = 0;
-			cfgmask->CustomResolutionY = 0;
-			cfgmask->CustomRefresh = 0;
+			cfgdata.selectedmask->CustomResolutionX = 0;
+			cfgdata.selectedmask->CustomResolutionY = 0;
+			cfgdata.selectedmask->CustomRefresh = 0;
 		}
 		return;
 	}
@@ -2194,11 +2184,11 @@ void ProcessResolutionString(LPTSTR input)
 	}
 	if (!found) // No separating character found
 	{
-		if (current_app)
+		if (cfgdata.current_app)
 		{
-			cfgmask->CustomResolutionX = 0;
-			cfgmask->CustomResolutionY = 0;
-			cfgmask->CustomRefresh = 0;
+			cfgdata.selectedmask->CustomResolutionX = 0;
+			cfgdata.selectedmask->CustomResolutionY = 0;
+			cfgdata.selectedmask->CustomRefresh = 0;
 		}
 		return;
 	}
@@ -2214,11 +2204,11 @@ void ProcessResolutionString(LPTSTR input)
 	}
 	if (!found) // Needs two numbers
 	{
-		if (current_app)
+		if (cfgdata.current_app)
 		{
-			cfgmask->CustomResolutionX = 0;
-			cfgmask->CustomResolutionY = 0;
-			cfgmask->CustomRefresh = 0;
+			cfgdata.selectedmask->CustomResolutionX = 0;
+			cfgdata.selectedmask->CustomResolutionY = 0;
+			cfgdata.selectedmask->CustomRefresh = 0;
 		}
 		return;
 	}
@@ -2255,11 +2245,11 @@ void ProcessResolutionString(LPTSTR input)
 	}
 	if (!found)  // Found two numbers
 	{
-		cfg->CustomResolutionX = number[0];
-		cfg->CustomResolutionY = number[1];
-		cfgmask->CustomResolutionX = 1;
-		cfgmask->CustomResolutionY = 1;
-		if (current_app) cfgmask->CustomRefresh = 0;
+		cfgdata.selectedcfg->CustomResolutionX = number[0];
+		cfgdata.selectedcfg->CustomResolutionY = number[1];
+		cfgdata.selectedmask->CustomResolutionX = 1;
+		cfgdata.selectedmask->CustomResolutionY = 1;
+		if (cfgdata.current_app) cfgdata.selectedmask->CustomRefresh = 0;
 		return;
 	}
 	found = FALSE;
@@ -2277,12 +2267,12 @@ void ProcessResolutionString(LPTSTR input)
 	}
 	if (!found)	number[2] = _ttoi(&input[ptr]);
 	// Found the refresh rate too.
-	cfg->CustomResolutionX = number[0];
-	cfg->CustomResolutionY = number[1];
-	cfg->CustomRefresh = number[2];
-	cfgmask->CustomResolutionX = 1;
-	cfgmask->CustomResolutionY = 1;
-	cfgmask->CustomRefresh = 1;
+	cfgdata.selectedcfg->CustomResolutionX = number[0];
+	cfgdata.selectedcfg->CustomResolutionY = number[1];
+	cfgdata.selectedcfg->CustomRefresh = number[2];
+	cfgdata.selectedmask->CustomResolutionX = 1;
+	cfgdata.selectedmask->CustomResolutionY = 1;
+	cfgdata.selectedmask->CustomRefresh = 1;
 }
 
 void GetResolution(HWND hWnd, int dlgitem, DXGLCFG *cfg, DXGLCFG *cfgmask)
@@ -2889,15 +2879,15 @@ LRESULT CALLBACK DisplayTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 				r.right = r.left + _GetSystemMetricsForDpi(SM_CXMENUCHECK, windowdpi);
 				if (drawitem->itemID == 5)
 				{
-					if(!cfgmask->AddColorDepths)
+					if(!cfgdata.selectedmask->AddColorDepths)
 						DrawCheck(drawitem->hDC, drawitem->itemState & ODS_SELECTED, TRUE, FALSE, FALSE, &r);
 					else DrawCheck(drawitem->hDC, drawitem->itemState & ODS_SELECTED, FALSE, FALSE, FALSE, &r);
 				}
 				else
 				{
-					if ((cfg->AddColorDepths >> drawitem->itemID) & 1)
-						DrawCheck(drawitem->hDC, drawitem->itemState & ODS_SELECTED, TRUE, !cfgmask->AddColorDepths, FALSE, &r);
-					else DrawCheck(drawitem->hDC, drawitem->itemState & ODS_SELECTED, FALSE, !cfgmask->AddColorDepths, FALSE, &r);
+					if ((cfgdata.selectedcfg->AddColorDepths >> drawitem->itemID) & 1)
+						DrawCheck(drawitem->hDC, drawitem->itemState & ODS_SELECTED, TRUE, !cfgdata.selectedmask->AddColorDepths, FALSE, &r);
+					else DrawCheck(drawitem->hDC, drawitem->itemState & ODS_SELECTED, FALSE, !cfgdata.selectedmask->AddColorDepths, FALSE, &r);
 				}
 				drawitem->rcItem.left += _GetSystemMetricsForDpi(SM_CXMENUCHECK, windowdpi) + 5;
 			}
@@ -2906,8 +2896,8 @@ LRESULT CALLBACK DisplayTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 				SendDlgItemMessage(hWnd, IDC_COLORDEPTH, CB_GETLBTEXT, drawitem->itemID, (LPARAM)combotext);
 			else
 			{
-				if(!cfgmask->AddColorDepths) _tcscpy(combotext, strdefault);
-				else _tcscpy(combotext, colormodes[cfg->AddColorDepths & 31]);
+				if(!cfgdata.selectedmask->AddColorDepths) _tcscpy(combotext, strdefault);
+				else _tcscpy(combotext, colormodes[cfgdata.selectedcfg->AddColorDepths & 31]);
 			}
 			DrawText(drawitem->hDC, combotext, (int)_tcslen(combotext), &drawitem->rcItem,
 				DT_LEFT | DT_SINGLELINE | DT_VCENTER);
@@ -2935,15 +2925,15 @@ LRESULT CALLBACK DisplayTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 				r.right = r.left + _GetSystemMetricsForDpi(SM_CXMENUCHECK, windowdpi);
 				if (drawitem->itemID == 8)
 				{
-					if (!cfgmask->AddModes)
+					if (!cfgdata.selectedmask->AddModes)
 						DrawCheck(drawitem->hDC, drawitem->itemState & ODS_SELECTED, TRUE, FALSE, FALSE, &r);
 					else DrawCheck(drawitem->hDC, drawitem->itemState & ODS_SELECTED, FALSE, FALSE, FALSE, &r);
 				}
 				else
 				{
-					if ((cfg->AddModes >> drawitem->itemID) & 1)
-						DrawCheck(drawitem->hDC, drawitem->itemState & ODS_SELECTED, TRUE, !cfgmask->AddModes, FALSE, &r);
-					else DrawCheck(drawitem->hDC, drawitem->itemState & ODS_SELECTED, FALSE, !cfgmask->AddModes, FALSE, &r);
+					if ((cfgdata.selectedcfg->AddModes >> drawitem->itemID) & 1)
+						DrawCheck(drawitem->hDC, drawitem->itemState & ODS_SELECTED, TRUE, !cfgdata.selectedmask->AddModes, FALSE, &r);
+					else DrawCheck(drawitem->hDC, drawitem->itemState & ODS_SELECTED, FALSE, !cfgdata.selectedmask->AddModes, FALSE, &r);
 				}
 				drawitem->rcItem.left += _GetSystemMetricsForDpi(SM_CXMENUCHECK, windowdpi) + 5;
 			}
@@ -2952,10 +2942,10 @@ LRESULT CALLBACK DisplayTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 				SendDlgItemMessage(hWnd, IDC_EXTRAMODES, CB_GETLBTEXT, drawitem->itemID, (LPARAM)combotext);
 			else
 			{
-				if (!cfgmask->AddModes) _tcscpy(combotext, strdefault);
+				if (!cfgdata.selectedmask->AddModes) _tcscpy(combotext, strdefault);
 				else
 				{
-					switch (cfg->AddModes)
+					switch (cfgdata.selectedcfg->AddModes)
 					{
 					case 0:
 						_tcscpy(combotext, _T("None"));
@@ -3020,19 +3010,19 @@ LRESULT CALLBACK DisplayTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 					cursel = (DWORD)SendDlgItemMessage(hWnd, IDC_COLORDEPTH, CB_GETCURSEL, 0, 0);
 					if (cursel == 5)
 					{
-						if (cfgmask->AddColorDepths) cfgmask->AddColorDepths = 0;
-						else cfgmask->AddColorDepths = 1;
+						if (cfgdata.selectedmask->AddColorDepths) cfgdata.selectedmask->AddColorDepths = 0;
+						else cfgdata.selectedmask->AddColorDepths = 1;
 					}
 					else
 					{
-						if (!cfgmask->AddColorDepths) cfgmask->AddColorDepths = 1;
-						i = ((cfg->AddColorDepths >> cursel) & 1);
-						if (i) cfg->AddColorDepths &= ~(1 << cursel);
-						else cfg->AddColorDepths |= 1 << cursel;
+						if (!cfgdata.selectedmask->AddColorDepths) cfgdata.selectedmask->AddColorDepths = 1;
+						i = ((cfgdata.selectedcfg->AddColorDepths >> cursel) & 1);
+						if (i) cfgdata.selectedcfg->AddColorDepths &= ~(1 << cursel);
+						else cfgdata.selectedcfg->AddColorDepths |= 1 << cursel;
 					}
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
-					modelistdirty = TRUE;
+					*cfgdata.dirty = TRUE;
+					cfgdata.modelistdirty = TRUE;
 				}
 			}
 			if (HIWORD(wParam) == CBN_DROPDOWN)
@@ -3052,19 +3042,19 @@ LRESULT CALLBACK DisplayTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 					cursel = (DWORD)SendDlgItemMessage(hWnd, IDC_EXTRAMODES, CB_GETCURSEL, 0, 0);
 					if (cursel == 8)
 					{
-						if (cfgmask->AddModes) cfgmask->AddModes = 0;
-						else cfgmask->AddModes = 1;
+						if (cfgdata.selectedmask->AddModes) cfgdata.selectedmask->AddModes = 0;
+						else cfgdata.selectedmask->AddModes = 1;
 					}
 					else
 					{
-						if (!cfgmask->AddModes) cfgmask->AddModes = 1;
-						i = ((cfg->AddModes >> cursel) & 1);
-						if (i) cfg->AddModes &= ~(1 << cursel);
-						else cfg->AddModes |= 1 << cursel;
+						if (!cfgdata.selectedmask->AddModes) cfgdata.selectedmask->AddModes = 1;
+						i = ((cfgdata.selectedcfg->AddModes >> cursel) & 1);
+						if (i) cfgdata.selectedcfg->AddModes &= ~(1 << cursel);
+						else cfgdata.selectedcfg->AddModes |= 1 << cursel;
 					}
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
-					modelistdirty = TRUE;
+					*cfgdata.dirty = TRUE;
+					cfgdata.modelistdirty = TRUE;
 				}
 			}
 			if (HIWORD(wParam) == CBN_DROPDOWN)
@@ -3077,11 +3067,11 @@ LRESULT CALLBACK DisplayTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 			}
 			break;
 		case IDC_VIDMODE:
-			cfg->scaler = GetCombo(hWnd, IDC_VIDMODE, &cfgmask->scaler);
+			cfgdata.selectedcfg->scaler = GetCombo(hWnd, IDC_VIDMODE, &cfgdata.selectedmask->scaler);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
-			modelistdirty = TRUE;
-			if (cfg->scaler == 8)
+			*cfgdata.dirty = TRUE;
+			cfgdata.modelistdirty = TRUE;
+			if (cfgdata.selectedcfg->scaler == 8)
 			{
 				EnableWindow(GetDlgItem(hWnd, IDC_FIXEDSCALELABEL), TRUE);
 				EnableWindow(GetDlgItem(hWnd, IDC_FIXEDSCALELABELX), TRUE);
@@ -3097,7 +3087,7 @@ LRESULT CALLBACK DisplayTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 				EnableWindow(GetDlgItem(hWnd, IDC_FIXEDSCALEX), FALSE);
 				EnableWindow(GetDlgItem(hWnd, IDC_FIXEDSCALEY), FALSE);
 			}
-			if ((cfg->scaler == 9) || (cfg->scaler == 10))
+			if ((cfgdata.selectedcfg->scaler == 9) || (cfgdata.selectedcfg->scaler == 10))
 			{
 				EnableWindow(GetDlgItem(hWnd, IDC_CUSTOMMODELABEL), TRUE);
 				EnableWindow(GetDlgItem(hWnd, IDC_CUSTOMMODE), TRUE);
@@ -3115,14 +3105,14 @@ LRESULT CALLBACK DisplayTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 			{
 				if (!EditInterlock)
 				{
-					cfg->DisplayMultiplierX = GetFloat(hWnd, IDC_FIXEDSCALEX, &cfgmask->DisplayMultiplierX);
+					cfgdata.selectedcfg->DisplayMultiplierX = GetFloat(hWnd, IDC_FIXEDSCALEX, &cfgdata.selectedmask->DisplayMultiplierX);
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
+					*cfgdata.dirty = TRUE;
 				}
 			}
 			if (HIWORD(wParam) == EN_KILLFOCUS)
 			{
-				SetFloat3place(hWnd, IDC_FIXEDSCALEX, cfg->DisplayMultiplierX, cfgmask->DisplayMultiplierX);
+				SetFloat3place(hWnd, IDC_FIXEDSCALEX, cfgdata.selectedcfg->DisplayMultiplierX, cfgdata.selectedmask->DisplayMultiplierX);
 			}
 			break;
 		case IDC_FIXEDSCALEY:
@@ -3130,14 +3120,14 @@ LRESULT CALLBACK DisplayTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 			{
 				if (!EditInterlock)
 				{
-					cfg->DisplayMultiplierY = GetFloat(hWnd, IDC_FIXEDSCALEY, &cfgmask->DisplayMultiplierY);
+					cfgdata.selectedcfg->DisplayMultiplierY = GetFloat(hWnd, IDC_FIXEDSCALEY, &cfgdata.selectedmask->DisplayMultiplierY);
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
+					*cfgdata.dirty = TRUE;
 				}
 			}
 			if (HIWORD(wParam) == EN_KILLFOCUS)
 			{
-				SetFloat3place(hWnd, IDC_FIXEDSCALEY, cfg->DisplayMultiplierY, cfgmask->DisplayMultiplierY);
+				SetFloat3place(hWnd, IDC_FIXEDSCALEY, cfgdata.selectedcfg->DisplayMultiplierY, cfgdata.selectedmask->DisplayMultiplierY);
 			}
 			break;
 		case IDC_CUSTOMMODE:
@@ -3145,106 +3135,106 @@ LRESULT CALLBACK DisplayTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 			{
 				if (!EditInterlock)
 				{
-					GetResolution(hWnd, IDC_CUSTOMMODE, cfg, cfgmask);
+					GetResolution(hWnd, IDC_CUSTOMMODE, cfgdata.selectedcfg, cfgdata.selectedmask);
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
+					*cfgdata.dirty = TRUE;
 				}
 			}
 			if (HIWORD(wParam) == EN_KILLFOCUS)
 			{
-				SetResolution(hWnd, IDC_CUSTOMMODE, cfg, cfgmask);
+				SetResolution(hWnd, IDC_CUSTOMMODE, cfgdata.selectedcfg, cfgdata.selectedmask);
 			}
 			break;
 		case IDC_SETMODE:
 		{
 			if (DialogBox(hinstance, MAKEINTRESOURCE(IDD_MODELIST), hWnd, (DLGPROC)ModeListCallback))
-				SetResolution(hWnd, IDC_CUSTOMMODE, cfg, cfgmask);
+				SetResolution(hWnd, IDC_CUSTOMMODE, cfgdata.selectedcfg, cfgdata.selectedmask);
 		}
 		case IDC_SCALE:
-			cfg->scalingfilter = GetCombo(hWnd, IDC_SCALE, &cfgmask->scalingfilter);
+			cfgdata.selectedcfg->scalingfilter = GetCombo(hWnd, IDC_SCALE, &cfgdata.selectedmask->scalingfilter);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_ASPECT:
 			if (HIWORD(wParam) == CBN_KILLFOCUS)
 			{
-				cfg->aspect = GetAspectCombo(hWnd, IDC_ASPECT, &cfgmask->aspect);
-				SetAspectCombo(hWnd, IDC_ASPECT, cfg->aspect, (DWORD)cfgmask->aspect, tristate);
+				cfgdata.selectedcfg->aspect = GetAspectCombo(hWnd, IDC_ASPECT, &cfgdata.selectedmask->aspect);
+				SetAspectCombo(hWnd, IDC_ASPECT, cfgdata.selectedcfg->aspect, (DWORD)cfgdata.selectedmask->aspect, cfgdata.tristate);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
+				*cfgdata.dirty = TRUE;
 			}
 			else if (HIWORD(wParam) == CBN_SELCHANGE)
 			{
-				cfg->aspect = GetAspectCombo(hWnd, IDC_ASPECT, &cfgmask->aspect);
+				cfgdata.selectedcfg->aspect = GetAspectCombo(hWnd, IDC_ASPECT, &cfgdata.selectedmask->aspect);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
+				*cfgdata.dirty = TRUE;
 			}
 			break;
 		case IDC_SORTMODES:
-			cfg->SortModes = GetCombo(hWnd, IDC_SORTMODES, &cfgmask->SortModes);
+			cfgdata.selectedcfg->SortModes = GetCombo(hWnd, IDC_SORTMODES, &cfgdata.selectedmask->SortModes);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
-			modelistdirty = TRUE;
+			*cfgdata.dirty = TRUE;
+			cfgdata.modelistdirty = TRUE;
 			break;
 		case IDC_DPISCALE:
-			cfg->DPIScale = GetCombo(hWnd, IDC_DPISCALE, &cfgmask->DPIScale);
+			cfgdata.selectedcfg->DPIScale = GetCombo(hWnd, IDC_DPISCALE, &cfgdata.selectedmask->DPIScale);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_VSYNC:
-			cfg->vsync = GetCombo(hWnd, IDC_VSYNC, &cfgmask->vsync);
+			cfgdata.selectedcfg->vsync = GetCombo(hWnd, IDC_VSYNC, &cfgdata.selectedmask->vsync);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_FULLMODE:
-			cfg->fullmode = GetCombo(hWnd, IDC_FULLMODE, &cfgmask->fullmode);
+			cfgdata.selectedcfg->fullmode = GetCombo(hWnd, IDC_FULLMODE, &cfgdata.selectedmask->fullmode);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_WINDOWSCALE:
 			if (HIWORD(wParam) == CBN_KILLFOCUS)
 			{
-				GetWindowScaleCombo(hWnd, IDC_WINDOWSCALE, &cfg->WindowScaleX, &cfg->WindowScaleY,
-					&cfgmask->WindowScaleX, &cfgmask->WindowScaleY);
-				SetWindowScaleCombo(hWnd, IDC_WINDOWSCALE, cfg->WindowScaleX, cfg->WindowScaleY,
-					(DWORD)cfgmask->WindowScaleX, (DWORD)cfgmask->WindowScaleY, tristate);
+				GetWindowScaleCombo(hWnd, IDC_WINDOWSCALE, &cfgdata.selectedcfg->WindowScaleX, &cfgdata.selectedcfg->WindowScaleY,
+					&cfgdata.selectedmask->WindowScaleX, &cfgdata.selectedmask->WindowScaleY);
+				SetWindowScaleCombo(hWnd, IDC_WINDOWSCALE, cfgdata.selectedcfg->WindowScaleX, cfgdata.selectedcfg->WindowScaleY,
+					(DWORD)cfgdata.selectedmask->WindowScaleX, (DWORD)cfgdata.selectedmask->WindowScaleY, cfgdata.tristate);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
-				modelistdirty = TRUE;
+				*cfgdata.dirty = TRUE;
+				cfgdata.modelistdirty = TRUE;
 			}
 			else if (HIWORD(wParam) == CBN_SELCHANGE)
 			{
-				GetWindowScaleCombo(hWnd, IDC_WINDOWSCALE, &cfg->WindowScaleX, &cfg->WindowScaleY,
-					&cfgmask->WindowScaleX, &cfgmask->WindowScaleY);
+				GetWindowScaleCombo(hWnd, IDC_WINDOWSCALE, &cfgdata.selectedcfg->WindowScaleX, &cfgdata.selectedcfg->WindowScaleY,
+					&cfgdata.selectedmask->WindowScaleX, &cfgdata.selectedmask->WindowScaleY);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
-				modelistdirty = TRUE;
+				*cfgdata.dirty = TRUE;
+				cfgdata.modelistdirty = TRUE;
 			}
 			break;
 		case IDC_DARKMODE:
-			cfg->DarkMode = GetCombo(hWnd, IDC_DARKMODE, &cfgmask->DarkMode);
+			cfgdata.selectedcfg->DarkMode = GetCombo(hWnd, IDC_DARKMODE, &cfgdata.selectedmask->DarkMode);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_WINDOWCORNER:
-			cfg->WindowCorner = GetCombo(hWnd, IDC_WINDOWCORNER, &cfgmask->WindowCorner);
+			cfgdata.selectedcfg->WindowCorner = GetCombo(hWnd, IDC_WINDOWCORNER, &cfgdata.selectedmask->WindowCorner);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_COLOR:
-			cfg->colormode = GetCheck(hWnd, IDC_COLOR, &cfgmask->colormode);
+			cfgdata.selectedcfg->colormode = GetCheck(hWnd, IDC_COLOR, &cfgdata.selectedmask->colormode);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_SINGLEBUFFER:
-			cfg->SingleBufferDevice = GetCheck(hWnd, IDC_SINGLEBUFFER, &cfgmask->SingleBufferDevice);
+			cfgdata.selectedcfg->SingleBufferDevice = GetCheck(hWnd, IDC_SINGLEBUFFER, &cfgdata.selectedmask->SingleBufferDevice);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_SETDISPLAYCONFIG:
-			cfg->UseSetDisplayConfig = GetCheck(hWnd, IDC_SETDISPLAYCONFIG, &cfgmask->UseSetDisplayConfig);
+			cfgdata.selectedcfg->UseSetDisplayConfig = GetCheck(hWnd, IDC_SETDISPLAYCONFIG, &cfgdata.selectedmask->UseSetDisplayConfig);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		default:
 			break;
@@ -3314,35 +3304,35 @@ LRESULT CALLBACK EffectsTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 		switch (LOWORD(wParam))
 		{
 		case IDC_POSTSCALE:
-			cfg->postfilter = GetCombo(hWnd, IDC_POSTSCALE, &cfgmask->postfilter);
+			cfgdata.selectedcfg->postfilter = GetCombo(hWnd, IDC_POSTSCALE, &cfgdata.selectedmask->postfilter);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_POSTSCALESIZE:
 			if (HIWORD(wParam) == CBN_KILLFOCUS)
 			{
-				GetPostScaleCombo(hWnd, IDC_POSTSCALESIZE, &cfg->postsizex, &cfg->postsizey,
-					&cfgmask->postsizex, &cfgmask->postsizey);
-				SetPostScaleCombo(hWnd, IDC_POSTSCALESIZE, cfg->postsizex, cfg->postsizey,
-					(DWORD)cfgmask->postsizex, (DWORD)cfgmask->postsizey, tristate);
+				GetPostScaleCombo(hWnd, IDC_POSTSCALESIZE, &cfgdata.selectedcfg->postsizex, &cfgdata.selectedcfg->postsizey,
+					&cfgdata.selectedmask->postsizex, &cfgdata.selectedmask->postsizey);
+				SetPostScaleCombo(hWnd, IDC_POSTSCALESIZE, cfgdata.selectedcfg->postsizex, cfgdata.selectedcfg->postsizey,
+					(DWORD)cfgdata.selectedmask->postsizex, (DWORD)cfgdata.selectedmask->postsizey, cfgdata.tristate);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
-				modelistdirty = TRUE;
+				*cfgdata.dirty = TRUE;
+				cfgdata.modelistdirty = TRUE;
 			}
 			else if (HIWORD(wParam) == CBN_SELCHANGE)
 			{
-				GetPostScaleCombo(hWnd, IDC_POSTSCALESIZE, &cfg->postsizex, &cfg->postsizey,
-					&cfgmask->postsizex, &cfgmask->postsizey);
+				GetPostScaleCombo(hWnd, IDC_POSTSCALESIZE, &cfgdata.selectedcfg->postsizex, &cfgdata.selectedcfg->postsizey,
+					&cfgdata.selectedmask->postsizex, &cfgdata.selectedmask->postsizey);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
-				modelistdirty = TRUE;
+				*cfgdata.dirty = TRUE;
+				cfgdata.modelistdirty = TRUE;
 			}
 			break;
 		case IDC_PRIMARYSCALE:
-			cfg->primaryscale = GetCombo(hWnd, IDC_PRIMARYSCALE, &cfgmask->primaryscale);
+			cfgdata.selectedcfg->primaryscale = GetCombo(hWnd, IDC_PRIMARYSCALE, &cfgdata.selectedmask->primaryscale);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
-			if (cfg->primaryscale == 12)
+			*cfgdata.dirty = TRUE;
+			if (cfgdata.selectedcfg->primaryscale == 12)
 			{
 				EnableWindow(GetDlgItem(hWnd, IDC_CUSTOMSCALELABEL), TRUE);
 				EnableWindow(GetDlgItem(hWnd, IDC_CUSTOMSCALELABELX), TRUE);
@@ -3364,14 +3354,14 @@ LRESULT CALLBACK EffectsTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 			{
 				if (!EditInterlock)
 				{
-					cfg->primaryscalex = GetFloat(hWnd, IDC_CUSTOMSCALEX, &cfgmask->primaryscalex);
+					cfgdata.selectedcfg->primaryscalex = GetFloat(hWnd, IDC_CUSTOMSCALEX, &cfgdata.selectedmask->primaryscalex);
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
+					*cfgdata.dirty = TRUE;
 				}
 			}
 			if (HIWORD(wParam) == EN_KILLFOCUS)
 			{
-				SetFloat3place(hWnd, IDC_CUSTOMSCALEX, cfg->primaryscalex, cfgmask->primaryscalex);
+				SetFloat3place(hWnd, IDC_CUSTOMSCALEX, cfgdata.selectedcfg->primaryscalex, cfgdata.selectedmask->primaryscalex);
 			}
 			break;
 		case IDC_CUSTOMSCALEY:
@@ -3379,14 +3369,14 @@ LRESULT CALLBACK EffectsTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 			{
 				if (!EditInterlock)
 				{
-					cfg->primaryscaley = GetFloat(hWnd, IDC_CUSTOMSCALEY, &cfgmask->primaryscaley);
+					cfgdata.selectedcfg->primaryscaley = GetFloat(hWnd, IDC_CUSTOMSCALEY, &cfgdata.selectedmask->primaryscaley);
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
+					*cfgdata.dirty = TRUE;
 				}
 			}
 			if (HIWORD(wParam) == EN_KILLFOCUS)
 			{
-				SetFloat3place(hWnd, IDC_CUSTOMSCALEY, cfg->primaryscaley, cfgmask->primaryscaley);
+				SetFloat3place(hWnd, IDC_CUSTOMSCALEY, cfgdata.selectedcfg->primaryscaley, cfgdata.selectedmask->primaryscaley);
 			}
 			break;
 		// Removed for DXGL 0.5.13 release
@@ -3395,30 +3385,30 @@ LRESULT CALLBACK EffectsTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 			{
 				if (!EditInterlock)
 				{
-					cfg->BltThreshold = GetInteger(hWnd, IDC_BLTTHRESHOLD, (int*)&cfgmask->BltThreshold, 127, current_app);
-					if (cfg->BltThreshold > 255) cfg->BltThreshold = 255;
-					SendDlgItemMessage(hWnd, IDC_BLTTHRESHOLDSLIDER, TBM_SETPOS, TRUE, cfg->BltThreshold);
+					cfgdata.selectedcfg->BltThreshold = GetInteger(hWnd, IDC_BLTTHRESHOLD, (int*)&cfgdata.selectedmask->BltThreshold, 127, cfgdata.current_app);
+					if (cfgdata.selectedcfg->BltThreshold > 255) cfgdata.selectedcfg->BltThreshold = 255;
+					SendDlgItemMessage(hWnd, IDC_BLTTHRESHOLDSLIDER, TBM_SETPOS, TRUE, cfgdata.selectedcfg->BltThreshold);
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
+					*cfgdata.dirty = TRUE;
 				}
 			}
 			if (HIWORD(wParam) == EN_KILLFOCUS)
 			{
-				SetInteger(hWnd, IDC_BLTTHRESHOLD, cfg->BltThreshold, cfgmask->BltThreshold);
+				SetInteger(hWnd, IDC_BLTTHRESHOLD, cfgdata.selectedcfg->BltThreshold, cfgdata.selectedmask->BltThreshold);
 			}
 			break;*/
 		case IDC_SHADER:
 			if (HIWORD(wParam) == EN_CHANGE)
 			{
-				GetText(hWnd, IDC_SHADER, cfg->shaderfile, cfgmask->shaderfile);
+				GetText(hWnd, IDC_SHADER, cfgdata.selectedcfg->shaderfile, cfgdata.selectedmask->shaderfile);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
+				*cfgdata.dirty = TRUE;
 			}
 			break;
 		case IDC_BLTFILTER:
-			cfg->BltScale = GetCombo(hWnd, IDC_BLTFILTER, &cfgmask->BltScale);
+			cfgdata.selectedcfg->BltScale = GetCombo(hWnd, IDC_BLTFILTER, &cfgdata.selectedmask->BltScale);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		default:
 			break;
@@ -3436,11 +3426,11 @@ LRESULT CALLBACK EffectsTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 		case TB_LINEUP:
 		case TB_PAGEDOWN:
 		case TB_PAGEUP:
-			cfgmask->BltThreshold = 1;
-			cfg->BltThreshold = SendDlgItemMessage(hWnd, IDC_BLTTHRESHOLDSLIDER, TBM_GETPOS, 0, 0);
-			SetInteger(hWnd, IDC_BLTTHRESHOLD, cfg->BltThreshold, cfgmask->BltThreshold);
+			cfgdata.selectedmask->BltThreshold = 1;
+			cfgdata.selectedcfg->BltThreshold = SendDlgItemMessage(hWnd, IDC_BLTTHRESHOLDSLIDER, TBM_GETPOS, 0, 0);
+			SetInteger(hWnd, IDC_BLTTHRESHOLD, cfgdata.selectedcfg->BltThreshold, cfgdata.selectedmask->BltThreshold);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		default:
 			break;
@@ -3510,39 +3500,39 @@ LRESULT CALLBACK Tab3DCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam
 		switch (LOWORD(wParam))
 		{
 		case IDC_TEXFILTER:
-			cfg->texfilter = GetCombo(hWnd, IDC_TEXFILTER, &cfgmask->texfilter);
+			cfgdata.selectedcfg->texfilter = GetCombo(hWnd, IDC_TEXFILTER, &cfgdata.selectedmask->texfilter);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_ANISO:
-			cfg->anisotropic = GetCombo(hWnd, IDC_ANISO, &cfgmask->anisotropic);
+			cfgdata.selectedcfg->anisotropic = GetCombo(hWnd, IDC_ANISO, &cfgdata.selectedmask->anisotropic);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_MSAA:
-			cfg->msaa = GetCombo(hWnd, IDC_MSAA, &cfgmask->msaa);
+			cfgdata.selectedcfg->msaa = GetCombo(hWnd, IDC_MSAA, &cfgdata.selectedmask->msaa);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_ASPECT3D:
-			cfg->aspect3d = GetCombo(hWnd, IDC_ASPECT3D, &cfgmask->aspect3d);
+			cfgdata.selectedcfg->aspect3d = GetCombo(hWnd, IDC_ASPECT3D, &cfgdata.selectedmask->aspect3d);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_LOWCOLORRENDER:
-			cfg->LowColorRendering = GetCombo(hWnd, IDC_LOWCOLORRENDER, &cfgmask->LowColorRendering);
+			cfgdata.selectedcfg->LowColorRendering = GetCombo(hWnd, IDC_LOWCOLORRENDER, &cfgdata.selectedmask->LowColorRendering);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_DITHERING:
-			cfg->EnableDithering = GetCombo(hWnd, IDC_DITHERING, &cfgmask->EnableDithering);
+			cfgdata.selectedcfg->EnableDithering = GetCombo(hWnd, IDC_DITHERING, &cfgdata.selectedmask->EnableDithering);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_LIMITTEXFORMATS:
-			cfg->LimitTextureFormats = GetCombo(hWnd, IDC_LIMITTEXFORMATS, &cfgmask->LimitTextureFormats);
+			cfgdata.selectedcfg->LimitTextureFormats = GetCombo(hWnd, IDC_LIMITTEXFORMATS, &cfgdata.selectedmask->LimitTextureFormats);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 
 		default:
@@ -3657,12 +3647,12 @@ LRESULT CALLBACK SaveINICallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		switch (LOWORD(wParam))
 		{
 		case IDOK:
-			cfg->NoWriteRegistry = GetCheck(hWnd, IDC_NOWRITEREGISTRY, &unused);
-			cfg->OverrideDefaults = GetCheck(hWnd, IDC_OVERRIDEREGISTRY, &unused);
-			cfg->NoOverwrite = GetCheck(hWnd, IDC_NOOVERWRITE, &unused);
-			cfg->SaveSHA256 = GetCheck(hWnd, IDC_SAVESHA256, &unused);
-			cfg->NoUninstall = GetCheck(hWnd, IDC_NOUNINSTALL, &unused);
-			error = WriteINI(cfg, cfgmask, apps[current_app].path, hWnd);
+			cfgdata.selectedcfg->NoWriteRegistry = GetCheck(hWnd, IDC_NOWRITEREGISTRY, &unused);
+			cfgdata.selectedcfg->OverrideDefaults = GetCheck(hWnd, IDC_OVERRIDEREGISTRY, &unused);
+			cfgdata.selectedcfg->NoOverwrite = GetCheck(hWnd, IDC_NOOVERWRITE, &unused);
+			cfgdata.selectedcfg->SaveSHA256 = GetCheck(hWnd, IDC_SAVESHA256, &unused);
+			cfgdata.selectedcfg->NoUninstall = GetCheck(hWnd, IDC_NOUNINSTALL, &unused);
+			error = WriteINI(cfgdata.selectedcfg, cfgdata.selectedmask, cfgdata.apps[cfgdata.current_app].path, hWnd);
 			if (error == ERROR_ACCESS_DENIED)
 			{
 				MessageBox(hWnd, _T("Access denied error writing .ini file.  Please re-launch DXGL Config as Administrator and try again."),
@@ -3678,7 +3668,7 @@ LRESULT CALLBACK SaveINICallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 			else
 			{
 				_tcscpy(errormsg, _T("Saved dxgl.ini to "));
-				_tcscat(errormsg, apps[current_app].path);
+				_tcscat(errormsg, cfgdata.apps[cfgdata.current_app].path);
 				_tcscat(errormsg, _T("\\dxgl.ini"));
 				MessageBox(hWnd, errormsg, _T("Notice"), MB_OK | MB_ICONINFORMATION);
 			}
@@ -3794,43 +3784,43 @@ LRESULT CALLBACK AdvancedTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM 
 		switch (LOWORD(wParam))
 		{
 		case IDC_TEXTUREFORMAT:
-			cfg->TextureFormat = GetCombo(hWnd, IDC_TEXTUREFORMAT, &cfgmask->TextureFormat);
+			cfgdata.selectedcfg->TextureFormat = GetCombo(hWnd, IDC_TEXTUREFORMAT, &cfgdata.selectedmask->TextureFormat);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_TEXUPLOAD:
-			cfg->TexUpload = GetCombo(hWnd, IDC_TEXUPLOAD, &cfgmask->TexUpload);
+			cfgdata.selectedcfg->TexUpload = GetCombo(hWnd, IDC_TEXUPLOAD, &cfgdata.selectedmask->TexUpload);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_WINDOWPOS:
-			cfg->WindowPosition = GetCombo(hWnd, IDC_WINDOWPOS, &cfgmask->WindowPosition);
+			cfgdata.selectedcfg->WindowPosition = GetCombo(hWnd, IDC_WINDOWPOS, &cfgdata.selectedmask->WindowPosition);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_REMEMBERWINDOWPOS:
-			cfg->RememberWindowPosition = GetCheck(hWnd, IDC_REMEMBERWINDOWPOS, &cfgmask->RememberWindowPosition);
+			cfgdata.selectedcfg->RememberWindowPosition = GetCheck(hWnd, IDC_REMEMBERWINDOWPOS, &cfgdata.selectedmask->RememberWindowPosition);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_REMEMBERWINDOWSIZE:
-			cfg->RememberWindowSize = GetCheck(hWnd, IDC_REMEMBERWINDOWSIZE, &cfgmask->RememberWindowSize);
+			cfgdata.selectedcfg->RememberWindowSize = GetCheck(hWnd, IDC_REMEMBERWINDOWSIZE, &cfgdata.selectedmask->RememberWindowSize);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_WINDOWX:
 			if (HIWORD(wParam) == EN_CHANGE)
 			{
 				if (!EditInterlock)
 				{
-					cfg->WindowX = GetInteger(hWnd, IDC_WINDOWX, (int*)&cfgmask->WindowX, 0, TRUE);
+					cfgdata.selectedcfg->WindowX = GetInteger(hWnd, IDC_WINDOWX, (int*)&cfgdata.selectedmask->WindowX, 0, TRUE);
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
+					*cfgdata.dirty = TRUE;
 				}
 			}
 			if (HIWORD(wParam) == EN_KILLFOCUS)
 			{
-				SetInteger(hWnd, IDC_WINDOWX, cfg->WindowX, cfgmask->WindowX);
+				SetInteger(hWnd, IDC_WINDOWX, cfgdata.selectedcfg->WindowX, cfgdata.selectedmask->WindowX);
 			}
 			break;
 		case IDC_WINDOWY:
@@ -3838,14 +3828,14 @@ LRESULT CALLBACK AdvancedTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM 
 			{
 				if (!EditInterlock)
 				{
-					cfg->WindowY = GetInteger(hWnd, IDC_WINDOWY, (int*)&cfgmask->WindowY, 0, TRUE);
+					cfgdata.selectedcfg->WindowY = GetInteger(hWnd, IDC_WINDOWY, (int*)&cfgdata.selectedmask->WindowY, 0, TRUE);
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
+					*cfgdata.dirty = TRUE;
 				}
 			}
 			if (HIWORD(wParam) == EN_KILLFOCUS)
 			{
-				SetInteger(hWnd, IDC_WINDOWY, cfg->WindowY, cfgmask->WindowY);
+				SetInteger(hWnd, IDC_WINDOWY, cfgdata.selectedcfg->WindowY, cfgdata.selectedmask->WindowY);
 			}
 			break;
 		case IDC_WINDOWWIDTH:
@@ -3853,14 +3843,14 @@ LRESULT CALLBACK AdvancedTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM 
 			{
 				if (!EditInterlock)
 				{
-					cfg->WindowWidth = GetInteger(hWnd, IDC_WINDOWWIDTH, (int*)&cfgmask->WindowWidth, 0, TRUE);
+					cfgdata.selectedcfg->WindowWidth = GetInteger(hWnd, IDC_WINDOWWIDTH, (int*)&cfgdata.selectedmask->WindowWidth, 0, TRUE);
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
+					*cfgdata.dirty = TRUE;
 				}
 			}
 			if (HIWORD(wParam) == EN_KILLFOCUS)
 			{
-				SetInteger(hWnd, IDC_WINDOWWIDTH, cfg->WindowWidth, cfgmask->WindowWidth);
+				SetInteger(hWnd, IDC_WINDOWWIDTH, cfgdata.selectedcfg->WindowWidth, cfgdata.selectedmask->WindowWidth);
 			}
 			break;
 		case IDC_WINDOWHEIGHT:
@@ -3868,30 +3858,30 @@ LRESULT CALLBACK AdvancedTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM 
 			{
 				if (!EditInterlock)
 				{
-					cfg->WindowHeight = GetInteger(hWnd, IDC_WINDOWHEIGHT, (int*)&cfgmask->WindowHeight, 0, TRUE);
+					cfgdata.selectedcfg->WindowHeight = GetInteger(hWnd, IDC_WINDOWHEIGHT, (int*)&cfgdata.selectedmask->WindowHeight, 0, TRUE);
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
+					*cfgdata.dirty = TRUE;
 				}
 			}
 			if (HIWORD(wParam) == EN_KILLFOCUS)
 			{
-				SetInteger(hWnd, IDC_WINDOWHEIGHT, cfg->WindowHeight, cfgmask->WindowHeight);
+				SetInteger(hWnd, IDC_WINDOWHEIGHT, cfgdata.selectedcfg->WindowHeight, cfgdata.selectedmask->WindowHeight);
 			}
 			break;
 		case IDC_WINDOWMAXIMIZED:
-			cfg->WindowMaximized = GetCheck(hWnd, IDC_WINDOWMAXIMIZED, &cfgmask->WindowMaximized);
+			cfgdata.selectedcfg->WindowMaximized = GetCheck(hWnd, IDC_WINDOWMAXIMIZED, &cfgdata.selectedmask->WindowMaximized);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_NOAUTOSIZE:
-			cfg->NoResizeWindow = GetCheck(hWnd, IDC_NOAUTOSIZE, &cfgmask->NoResizeWindow);
+			cfgdata.selectedcfg->NoResizeWindow = GetCheck(hWnd, IDC_NOAUTOSIZE, &cfgdata.selectedmask->NoResizeWindow);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_CAPTUREMOUSE:
-			cfg->CaptureMouse = GetCheck(hWnd, IDC_CAPTUREMOUSE, &cfgmask->CaptureMouse);
+			cfgdata.selectedcfg->CaptureMouse = GetCheck(hWnd, IDC_CAPTUREMOUSE, &cfgdata.selectedmask->CaptureMouse);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_COMREG:
 			if (comlevel == 3)
@@ -3914,7 +3904,7 @@ Continuing will overwrite the settings.  Would you like to continue?"), _T("Warn
 				else if (result == BST_UNCHECKED) comlevel = 0;
 			}
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_WRITEINI:
 			DialogBox(GetModuleHandle(NULL), MAKEINTRESOURCE(IDD_SAVEINI), hWnd, (DLGPROC)SaveINICallback);
@@ -3933,56 +3923,56 @@ void ReadDebugItem(int item, BOOL *value, BOOL *mask)
 	switch (item)
 	{
 	case 0:
-		*value = cfg->DebugNoExtFramebuffer;
-		*mask = cfgmask->DebugNoExtFramebuffer;
+		*value = cfgdata.selectedcfg->DebugNoExtFramebuffer;
+		*mask = cfgdata.selectedmask->DebugNoExtFramebuffer;
 		break;
 	case 1:
-		*value = cfg->DebugNoArbFramebuffer;
-		*mask = cfgmask->DebugNoArbFramebuffer;
+		*value = cfgdata.selectedcfg->DebugNoArbFramebuffer;
+		*mask = cfgdata.selectedmask->DebugNoArbFramebuffer;
 		break;
 	case 2:
-		*value = cfg->DebugNoES2Compatibility;
-		*mask = cfgmask->DebugNoES2Compatibility;
+		*value = cfgdata.selectedcfg->DebugNoES2Compatibility;
+		*mask = cfgdata.selectedmask->DebugNoES2Compatibility;
 		break;
 	case 3:
-		*value = cfg->DebugNoExtDirectStateAccess;
-		*mask = cfgmask->DebugNoExtDirectStateAccess;
+		*value = cfgdata.selectedcfg->DebugNoExtDirectStateAccess;
+		*mask = cfgdata.selectedmask->DebugNoExtDirectStateAccess;
 		break;
 	case 4:
-		*value = cfg->DebugNoArbDirectStateAccess;
-		*mask = cfgmask->DebugNoArbDirectStateAccess;
+		*value = cfgdata.selectedcfg->DebugNoArbDirectStateAccess;
+		*mask = cfgdata.selectedmask->DebugNoArbDirectStateAccess;
 		break;
 	case 5:
-		*value = cfg->DebugNoSamplerObjects;
-		*mask = cfgmask->DebugNoSamplerObjects;
+		*value = cfgdata.selectedcfg->DebugNoSamplerObjects;
+		*mask = cfgdata.selectedmask->DebugNoSamplerObjects;
 		break;
 	case 6:
-		*value = cfg->DebugNoGpuShader4;
-		*mask = cfgmask->DebugNoGpuShader4;
+		*value = cfgdata.selectedcfg->DebugNoGpuShader4;
+		*mask = cfgdata.selectedmask->DebugNoGpuShader4;
 		break;
 	case 7:
-		*value = cfg->DebugNoGLSL130;
-		*mask = cfgmask->DebugNoGLSL130;
+		*value = cfgdata.selectedcfg->DebugNoGLSL130;
+		*mask = cfgdata.selectedmask->DebugNoGLSL130;
 		break;
 	case 8:
-		*value = cfg->DebugUploadAfterUnlock;
-		*mask = cfgmask->DebugUploadAfterUnlock;
+		*value = cfgdata.selectedcfg->DebugUploadAfterUnlock;
+		*mask = cfgdata.selectedmask->DebugUploadAfterUnlock;
 		break;
 	case 9:
-		*value = cfg->DebugNoMouseHooks;
-		*mask = cfgmask->DebugNoMouseHooks;
+		*value = cfgdata.selectedcfg->DebugNoMouseHooks;
+		*mask = cfgdata.selectedmask->DebugNoMouseHooks;
 		break;
 	case 10:
-		*value = cfg->DebugNoPaletteRedraw;
-		*mask = cfgmask->DebugNoPaletteRedraw;
+		*value = cfgdata.selectedcfg->DebugNoPaletteRedraw;
+		*mask = cfgdata.selectedmask->DebugNoPaletteRedraw;
 		break;
 	case 11:
-		*value = cfg->DebugBlendDestColorKey;
-		*mask = cfgmask->DebugBlendDestColorKey;
+		*value = cfgdata.selectedcfg->DebugBlendDestColorKey;
+		*mask = cfgdata.selectedmask->DebugBlendDestColorKey;
 		break;
 	/*case 12:
-		*value = cfg->DebugDisableErrors;
-		*mask = cfgmask->DebugDisableErrors;
+		*value = cfgdata.selectedcfg->DebugDisableErrors;
+		*mask = cfgdata.selectedmask->DebugDisableErrors;
 		break;*/
 	default:
 		*value = FALSE;
@@ -3996,56 +3986,56 @@ void WriteDebugItem(int item, BOOL value, BOOL mask)
 	switch (item)
 	{
 	case 0:
-		cfg->DebugNoExtFramebuffer = value;
-		cfgmask->DebugNoExtFramebuffer = mask;
+		cfgdata.selectedcfg->DebugNoExtFramebuffer = value;
+		cfgdata.selectedmask->DebugNoExtFramebuffer = mask;
 		break;
 	case 1:
-		cfg->DebugNoArbFramebuffer = value;
-		cfgmask->DebugNoArbFramebuffer = mask;
+		cfgdata.selectedcfg->DebugNoArbFramebuffer = value;
+		cfgdata.selectedmask->DebugNoArbFramebuffer = mask;
 		break;
 	case 2:
-		cfg->DebugNoES2Compatibility = value;
-		cfgmask->DebugNoES2Compatibility = mask;
+		cfgdata.selectedcfg->DebugNoES2Compatibility = value;
+		cfgdata.selectedmask->DebugNoES2Compatibility = mask;
 		break;
 	case 3:
-		cfg->DebugNoExtDirectStateAccess = value;
-		cfgmask->DebugNoExtDirectStateAccess = mask;
+		cfgdata.selectedcfg->DebugNoExtDirectStateAccess = value;
+		cfgdata.selectedmask->DebugNoExtDirectStateAccess = mask;
 		break;
 	case 4:
-		cfg->DebugNoArbDirectStateAccess = value;
-		cfgmask->DebugNoArbDirectStateAccess = mask;
+		cfgdata.selectedcfg->DebugNoArbDirectStateAccess = value;
+		cfgdata.selectedmask->DebugNoArbDirectStateAccess = mask;
 		break;
 	case 5:
-		cfg->DebugNoSamplerObjects = value;
-		cfgmask->DebugNoSamplerObjects = mask;
+		cfgdata.selectedcfg->DebugNoSamplerObjects = value;
+		cfgdata.selectedmask->DebugNoSamplerObjects = mask;
 		break;
 	case 6:
-		cfg->DebugNoGpuShader4 = value;
-		cfgmask->DebugNoGpuShader4 = mask;
+		cfgdata.selectedcfg->DebugNoGpuShader4 = value;
+		cfgdata.selectedmask->DebugNoGpuShader4 = mask;
 		break;
 	case 7:
-		cfg->DebugNoGLSL130 = value;
-		cfgmask->DebugNoGLSL130 = mask;
+		cfgdata.selectedcfg->DebugNoGLSL130 = value;
+		cfgdata.selectedmask->DebugNoGLSL130 = mask;
 		break;
 	case 8:
-		cfg->DebugUploadAfterUnlock = value;
-		cfgmask->DebugUploadAfterUnlock = mask;
+		cfgdata.selectedcfg->DebugUploadAfterUnlock = value;
+		cfgdata.selectedmask->DebugUploadAfterUnlock = mask;
 		break;
 	case 9:
-		cfg->DebugNoMouseHooks = value;
-		cfgmask->DebugNoMouseHooks = mask;
+		cfgdata.selectedcfg->DebugNoMouseHooks = value;
+		cfgdata.selectedmask->DebugNoMouseHooks = mask;
 		break;
 	case 10:
-		cfg->DebugNoPaletteRedraw = value;
-		cfgmask->DebugNoPaletteRedraw = mask;
+		cfgdata.selectedcfg->DebugNoPaletteRedraw = value;
+		cfgdata.selectedmask->DebugNoPaletteRedraw = mask;
 		break;
 	case 11:
-		cfg->DebugBlendDestColorKey = value;
-		cfgmask->DebugBlendDestColorKey = mask;
+		cfgdata.selectedcfg->DebugBlendDestColorKey = value;
+		cfgdata.selectedmask->DebugBlendDestColorKey = mask;
 		break;
 	/*case 12:
-		cfg->DebugDisableErrors = value;
-		cfgmask->DebugDisableErrors = mask;
+		cfgdata.selectedcfg->DebugDisableErrors = value;
+		cfgdata.selectedmask->DebugDisableErrors = mask;
 		break;*/
 	default:
 		break;
@@ -4063,7 +4053,7 @@ LRESULT CALLBACK DebugListCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lP
 		{
 			item = (DWORD)SendMessage(hWnd, LB_GETCURSEL, 0, 0);
 			ReadDebugItem(item, &debugvalue, &debugmask);
-			if (tristate)
+			if (cfgdata.tristate)
 			{
 				if (debugvalue && debugmask)
 				{
@@ -4090,7 +4080,7 @@ LRESULT CALLBACK DebugListCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lP
 			WriteDebugItem(item, debugvalue, debugmask);
 			RedrawWindow(hWnd, NULL, NULL, RDW_INVALIDATE);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 		}
 		return CallWindowProc(oldproc, hWnd, Msg, wParam, lParam);
 	}
@@ -4183,7 +4173,7 @@ LRESULT CALLBACK DebugTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPa
 					(GetAsyncKeyState(VK_HOME) & 0x8000) || (GetAsyncKeyState(VK_END) & 0x8000)) break;
 				item = (DWORD)SendDlgItemMessage(hWnd, IDC_DEBUGLIST, LB_GETCURSEL, 0, 0);
 				ReadDebugItem(item, &debugvalue, &debugmask);
-				if (tristate)
+				if (cfgdata.tristate)
 				{
 					if (debugvalue && debugmask)
 					{
@@ -4210,14 +4200,14 @@ LRESULT CALLBACK DebugTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPa
 				WriteDebugItem(item, debugvalue, debugmask);
 				RedrawWindow(GetDlgItem(hWnd, IDC_DEBUGLIST), NULL, NULL, RDW_INVALIDATE);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
+				*cfgdata.dirty = TRUE;
 			}
 			break;
 		case IDC_GLVERSION:
-			GetGLCombo(hWnd, IDC_GLVERSION, &cfg->DebugMaxGLVersionMajor, &cfg->DebugMaxGLVersionMinor,
-				&cfgmask->DebugMaxGLVersionMajor, &cfgmask->DebugMaxGLVersionMinor);
+			GetGLCombo(hWnd, IDC_GLVERSION, &cfgdata.selectedcfg->DebugMaxGLVersionMajor, &cfgdata.selectedcfg->DebugMaxGLVersionMinor,
+				&cfgdata.selectedmask->DebugMaxGLVersionMajor, &cfgdata.selectedmask->DebugMaxGLVersionMinor);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		default:
 			break;
@@ -4311,16 +4301,16 @@ void UpdateHacksControl(HWND hWnd, int DlgItem, int item)
 		SendDlgItemMessage(hWnd, DlgItem, CB_RESETCONTENT, 0, 0);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strDisabled);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strEnabled);
-		if (tristate) SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strdefault);
-		SetCombo(hWnd, DlgItem, cfg->HackCrop640480to640400, cfgmask->HackCrop640480to640400, tristate);
+		if (cfgdata.tristate) SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strdefault);
+		SetCombo(hWnd, DlgItem, cfgdata.selectedcfg->HackCrop640480to640400, cfgdata.selectedmask->HackCrop640480to640400, cfgdata.tristate);
 		break;
 	case 1:
 		SendDlgItemMessage(hWnd, DlgItem, CB_RESETCONTENT, 0, 0);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strDisabled);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strExpandViewport[0]);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strExpandViewport[1]);
-		if (tristate) SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strdefault);
-		SetCombo(hWnd, DlgItem, cfg->HackAutoExpandViewport, cfgmask->HackAutoExpandViewport, tristate);
+		if (cfgdata.tristate) SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strdefault);
+		SetCombo(hWnd, DlgItem, cfgdata.selectedcfg->HackAutoExpandViewport, cfgdata.selectedmask->HackAutoExpandViewport, cfgdata.tristate);
 		break;
 	case 2:
 		SendDlgItemMessage(hWnd, DlgItem, CB_RESETCONTENT, 0, 0);
@@ -4331,35 +4321,35 @@ void UpdateHacksControl(HWND hWnd, int DlgItem, int item)
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strViewportCompare[4]);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strViewportCompare[5]);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strViewportCompare[6]);
-		if (tristate) SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strdefault);
-		SetCombo(hWnd, DlgItem, cfg->HackAutoExpandViewportCompare, cfgmask->HackAutoExpandViewportCompare, tristate);
+		if (cfgdata.tristate) SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strdefault);
+		SetCombo(hWnd, DlgItem, cfgdata.selectedcfg->HackAutoExpandViewportCompare, cfgdata.selectedmask->HackAutoExpandViewportCompare, cfgdata.tristate);
 		break;
 	case 3:
-		SetRGBHex(hWnd, DlgItem, cfg->HackAutoExpandViewportValue, cfgmask->HackAutoExpandViewportValue);
+		SetRGBHex(hWnd, DlgItem, cfgdata.selectedcfg->HackAutoExpandViewportValue, cfgdata.selectedmask->HackAutoExpandViewportValue);
 		break;
 	case 4:
 		SendDlgItemMessage(hWnd, DlgItem, CB_RESETCONTENT, 0, 0);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strDisabled);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strEnabled);
-		if (tristate) SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strdefault);
-		SetCombo(hWnd, DlgItem, cfg->HackNoTVRefresh, cfgmask->HackNoTVRefresh, tristate);
+		if (cfgdata.tristate) SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strdefault);
+		SetCombo(hWnd, DlgItem, cfgdata.selectedcfg->HackNoTVRefresh, cfgdata.selectedmask->HackNoTVRefresh, cfgdata.tristate);
 		break;
 	case 5:
 		SendDlgItemMessage(hWnd, DlgItem, CB_RESETCONTENT, 0, 0);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strDisabled);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strEnabled);
-		if (tristate) SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strdefault);
-		SetCombo(hWnd, DlgItem, cfg->HackSetCursor, cfgmask->HackSetCursor, tristate);
+		if (cfgdata.tristate) SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strdefault);
+		SetCombo(hWnd, DlgItem, cfgdata.selectedcfg->HackSetCursor, cfgdata.selectedmask->HackSetCursor, cfgdata.tristate);
 		break;
 	case 6:
-		SetInteger(hWnd, DlgItem, cfg->HackPaletteDelay, cfgmask->HackPaletteDelay);
+		SetInteger(hWnd, DlgItem, cfgdata.selectedcfg->HackPaletteDelay, cfgdata.selectedmask->HackPaletteDelay);
 		break;
 	case 7:
 		SendDlgItemMessage(hWnd, DlgItem, CB_RESETCONTENT, 0, 0);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strDisabled);
 		SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strEnabled);
-		if (tristate) SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strdefault);
-		SetCombo(hWnd, DlgItem, cfg->HackPaletteVsync, cfgmask->HackPaletteVsync, tristate);
+		if (cfgdata.tristate) SendDlgItemMessage(hWnd, DlgItem, CB_ADDSTRING, 0, (LPARAM)strdefault);
+		SetCombo(hWnd, DlgItem, cfgdata.selectedcfg->HackPaletteVsync, cfgdata.selectedmask->HackPaletteVsync, cfgdata.tristate);
 		break;
 	default:
 		break;
@@ -4392,78 +4382,78 @@ void DrawHacksItemText(HDC hdc, RECT *r, int item)
 	switch (item)
 	{
 	case 0:
-		if (!cfgmask->HackCrop640480to640400) str = strdefault;
+		if (!cfgdata.selectedmask->HackCrop640480to640400) str = strdefault;
 		else
 		{
-			if (cfg->HackCrop640480to640400) str = strEnabled;
+			if (cfgdata.selectedcfg->HackCrop640480to640400) str = strEnabled;
 			else str = strDisabled;
 		}
 		break;
 	case 1:
-		if (!cfgmask->HackAutoExpandViewport) str = strdefault;
+		if (!cfgdata.selectedmask->HackAutoExpandViewport) str = strdefault;
 		else
 		{
-			if (cfg->HackAutoExpandViewport > 2) str = strUnknown;
-			else if (cfg->HackAutoExpandViewport == 0) str = strDisabled;
-			else str = strExpandViewport[cfg->HackAutoExpandViewport-1];
+			if (cfgdata.selectedcfg->HackAutoExpandViewport > 2) str = strUnknown;
+			else if (cfgdata.selectedcfg->HackAutoExpandViewport == 0) str = strDisabled;
+			else str = strExpandViewport[cfgdata.selectedcfg->HackAutoExpandViewport-1];
 		}
 		break;
 	case 2:
-		if (!cfgmask->HackAutoExpandViewportCompare) str = strdefault;
+		if (!cfgdata.selectedmask->HackAutoExpandViewportCompare) str = strdefault;
 		else
 		{
-			if (cfg->HackAutoExpandViewportCompare > 6) str = strUnknown;
-			else str = strViewportCompare[cfg->HackAutoExpandViewportCompare];
+			if (cfgdata.selectedcfg->HackAutoExpandViewportCompare > 6) str = strUnknown;
+			else str = strViewportCompare[cfgdata.selectedcfg->HackAutoExpandViewportCompare];
 		}
 		break;
 	case 3:
-		if (!cfgmask->HackAutoExpandViewportValue) str = strdefault;
+		if (!cfgdata.selectedmask->HackAutoExpandViewportValue) str = strdefault;
 		else
 		{
-			_sntprintf(buffer, 32, _T("%06X"), cfg->HackAutoExpandViewportValue);
+			_sntprintf(buffer, 32, _T("%06X"), cfgdata.selectedcfg->HackAutoExpandViewportValue);
 			str = buffer;
 		}
 		break;
 	case 4:
-		if (!cfgmask->HackNoTVRefresh) str = strdefault;
+		if (!cfgdata.selectedmask->HackNoTVRefresh) str = strdefault;
 		else
 		{
-			if (cfg->HackNoTVRefresh) str = strEnabled;
+			if (cfgdata.selectedcfg->HackNoTVRefresh) str = strEnabled;
 			else str = strDisabled;
 		}
 		break;
 	case 5:
-		if (!cfgmask->HackSetCursor) str = strdefault;
+		if (!cfgdata.selectedmask->HackSetCursor) str = strdefault;
 		else
 		{
-			if (cfg->HackSetCursor) str = strEnabled;
+			if (cfgdata.selectedcfg->HackSetCursor) str = strEnabled;
 			else str = strDisabled;
 		}
 		break;
 	case 6:
-		if (!cfgmask->HackPaletteDelay) str = strdefault;
+		if (!cfgdata.selectedmask->HackPaletteDelay) str = strdefault;
 		else
 		{
-			_itot(cfg->HackPaletteDelay, buffer, 10);
+			_itot(cfgdata.selectedcfg->HackPaletteDelay, buffer, 10);
 			str = buffer;
 		}
 		break;
 	case 7:
-		if (!cfgmask->HackPaletteVsync) str = strdefault;
+		if (!cfgdata.selectedmask->HackPaletteVsync) str = strdefault;
 		else
 		{
-			if (cfg->HackPaletteVsync) str = strEnabled;
+			if (cfgdata.selectedcfg->HackPaletteVsync) str = strEnabled;
 			else str = strDisabled;
 		}
 		break;
 	case 8:
-		if (!cfgmask->HackAffinityMask) str = strdefault;
+		if (!cfgdata.selectedmask->HackAffinityMask) str = strdefault;
 		else
 		{
 			coremask = getcoremask(corecount);
-			if (((cfg->HackAffinityMask & coremask) == coremask) || !cfg->HackAffinityMask)
+			if (((cfgdata.selectedcfg->HackAffinityMask & coremask) == coremask) || !cfgdata.selectedcfg->HackAffinityMask)
 				str = _T("All cores");
-			else if (popcount(cfg->HackAffinityMask & coremask) == 1)
+			else if (popcount(cfgdata.selectedcfg->HackAffinityMask & coremask) == 1)
 				str = _T("One core");
 			else str = _T("Multiple cores");
 		}
@@ -4507,7 +4497,7 @@ LRESULT CALLBACK HacksListCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lP
 			GetWindowRect(GetDlgItem(hTabs[5], IDC_HACKSBTNEDIT), &r);
 			MapWindowPoints(HWND_DESKTOP, hWnd, (LPPOINT)&r, 2);
 			if (PtInRect(&r, p)) return HTTRANSPARENT;
-			if (tristate)
+			if (cfgdata.tristate)
 			{
 				GetWindowRect(GetDlgItem(hTabs[5], IDC_HACKSBTNRESET), &r);
 				MapWindowPoints(HWND_DESKTOP, hWnd, (LPPOINT)&r, 2);
@@ -5022,14 +5012,14 @@ LRESULT CALLBACK HacksTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPa
 				{
 					if (!EditInterlock)
 					{
-						cfg->HackAutoExpandViewportValue = GetRGBHex(hWnd, IDC_HACKSEDIT, &cfgmask->HackAutoExpandViewportValue);
+						cfgdata.selectedcfg->HackAutoExpandViewportValue = GetRGBHex(hWnd, IDC_HACKSEDIT, &cfgdata.selectedmask->HackAutoExpandViewportValue);
 						EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-						*dirty = TRUE;
+						*cfgdata.dirty = TRUE;
 					}
 				}
 				if (HIWORD(wParam) == EN_KILLFOCUS)
 				{
-					SetRGBHex(hWnd, IDC_HACKSEDIT, cfg->HackAutoExpandViewportValue, cfgmask->HackAutoExpandViewportValue);
+					SetRGBHex(hWnd, IDC_HACKSEDIT, cfgdata.selectedcfg->HackAutoExpandViewportValue, cfgdata.selectedmask->HackAutoExpandViewportValue);
 				}
 				break;
 			case 6:
@@ -5037,14 +5027,14 @@ LRESULT CALLBACK HacksTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPa
 				{
 					if (!EditInterlock)
 					{
-						cfg->HackPaletteDelay = GetInteger(hWnd, IDC_HACKSEDIT, (int*)&cfgmask->HackPaletteDelay, 20, TRUE);
+						cfgdata.selectedcfg->HackPaletteDelay = GetInteger(hWnd, IDC_HACKSEDIT, (int*)&cfgdata.selectedmask->HackPaletteDelay, 20, TRUE);
 						EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-						*dirty = TRUE;
+						*cfgdata.dirty = TRUE;
 					}
 				}
 				if (HIWORD(wParam) == EN_KILLFOCUS)
 				{
-					SetInteger(hWnd, IDC_HACKSEDIT, cfg->HackPaletteDelay, cfgmask->HackPaletteDelay);
+					SetInteger(hWnd, IDC_HACKSEDIT, cfgdata.selectedcfg->HackPaletteDelay, cfgdata.selectedmask->HackPaletteDelay);
 				}
 				break;
 			}
@@ -5053,41 +5043,41 @@ LRESULT CALLBACK HacksTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPa
 			switch (hackstabitem)
 			{
 			case 0:
-				cfg->HackCrop640480to640400 = GetCombo(hWnd, IDC_HACKSDROPDOWN,
-					(DWORD*)&cfgmask->HackCrop640480to640400);
+				cfgdata.selectedcfg->HackCrop640480to640400 = GetCombo(hWnd, IDC_HACKSDROPDOWN,
+					(DWORD*)&cfgdata.selectedmask->HackCrop640480to640400);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
+				*cfgdata.dirty = TRUE;
 				break;
 			case 1:
-				cfg->HackAutoExpandViewport = GetCombo(hWnd, IDC_HACKSDROPDOWN,
-					&cfgmask->HackAutoExpandViewport);
+				cfgdata.selectedcfg->HackAutoExpandViewport = GetCombo(hWnd, IDC_HACKSDROPDOWN,
+					&cfgdata.selectedmask->HackAutoExpandViewport);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
+				*cfgdata.dirty = TRUE;
 				break;
 			case 2:
-				cfg->HackAutoExpandViewportCompare = GetCombo(hWnd, IDC_HACKSDROPDOWN,
-					&cfgmask->HackAutoExpandViewportCompare);
+				cfgdata.selectedcfg->HackAutoExpandViewportCompare = GetCombo(hWnd, IDC_HACKSDROPDOWN,
+					&cfgdata.selectedmask->HackAutoExpandViewportCompare);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
+				*cfgdata.dirty = TRUE;
 				break;
 			case 4:
-				cfg->HackNoTVRefresh = GetCombo(hWnd, IDC_HACKSDROPDOWN,
-					(DWORD*)&cfgmask->HackNoTVRefresh);
+				cfgdata.selectedcfg->HackNoTVRefresh = GetCombo(hWnd, IDC_HACKSDROPDOWN,
+					(DWORD*)&cfgdata.selectedmask->HackNoTVRefresh);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
-				modelistdirty = TRUE;
+				*cfgdata.dirty = TRUE;
+				cfgdata.modelistdirty = TRUE;
 				break;
 			case 5:
-				cfg->HackSetCursor = GetCombo(hWnd, IDC_HACKSDROPDOWN,
-					(DWORD*)&cfgmask->HackSetCursor);
+				cfgdata.selectedcfg->HackSetCursor = GetCombo(hWnd, IDC_HACKSDROPDOWN,
+					(DWORD*)&cfgdata.selectedmask->HackSetCursor);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
+				*cfgdata.dirty = TRUE;
 				break;
 			case 7:
-				cfg->HackPaletteVsync = GetCombo(hWnd, IDC_HACKSDROPDOWN,
-					(DWORD*)&cfgmask->HackPaletteVsync);
+				cfgdata.selectedcfg->HackPaletteVsync = GetCombo(hWnd, IDC_HACKSDROPDOWN,
+					(DWORD*)&cfgdata.selectedmask->HackPaletteVsync);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
+				*cfgdata.dirty = TRUE;
 				break;
 			default:
 				break;
@@ -5096,14 +5086,14 @@ LRESULT CALLBACK HacksTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPa
 		case IDC_HACKSBTNEDIT:
 			if (hackstabitem == 8)
 			{
-				coremaskedit = cfg->HackAffinityMask;
+				coremaskedit = cfgdata.selectedcfg->HackAffinityMask;
 				dlgresult = DialogBoxParam(GetModuleHandle(NULL), MAKEINTRESOURCE(IDD_CORES), GetParent(hWnd), (DLGPROC)AffinityDlgCallback, (LPARAM)&coremaskedit);
 				if (dlgresult == IDOK)
 				{
-					cfg->HackAffinityMask = coremaskedit;
-					cfgmask->HackAffinityMask = 1;
+					cfgdata.selectedcfg->HackAffinityMask = coremaskedit;
+					cfgdata.selectedmask->HackAffinityMask = 1;
 					EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-					*dirty = TRUE;
+					*cfgdata.dirty = TRUE;
 				}
 				InvalidateRect(GetDlgItem(hWnd, IDC_HACKSLIST), NULL, TRUE);
 			}
@@ -5111,11 +5101,11 @@ LRESULT CALLBACK HacksTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPa
 		case IDC_HACKSBTNRESET:
 			if (hackstabitem == 8)
 			{
-				cfg->HackAffinityMask = 0;
-				cfgmask->HackAffinityMask = 0;
+				cfgdata.selectedcfg->HackAffinityMask = 0;
+				cfgdata.selectedmask->HackAffinityMask = 0;
 				InvalidateRect(GetDlgItem(hWnd, IDC_HACKSLIST), NULL, TRUE);
 				EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-				*dirty = TRUE;
+				*cfgdata.dirty = TRUE;
 			}
 			break;
 		case IDC_HACKSLIST:
@@ -5141,7 +5131,7 @@ LRESULT CALLBACK HacksTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPa
 					GetWindowRect(GetDlgItem(hWnd, IDC_HACKSBTNRESET), &r);
 					x = r.right - r.left;
 					r2.left = r2.right - (x*2);
-					if(tristate) SetWindowPos(GetDlgItem(hWnd, IDC_HACKSBTNRESET),
+					if(cfgdata.tristate) SetWindowPos(GetDlgItem(hWnd, IDC_HACKSBTNRESET),
 						0, r2.left, r2.top, x, r2.bottom - r2.top, SWP_SHOWWINDOW | SWP_NOZORDER);
 					else SetWindowPos(GetDlgItem(hWnd, IDC_HACKSBTNRESET),
 						0, r2.left, r2.top, x, r2.bottom - r2.top, SWP_HIDEWINDOW | SWP_NOZORDER);
@@ -5246,7 +5236,7 @@ LRESULT CALLBACK HacksTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPa
 				case 8:
 					RedrawWindow(GetDlgItem(hWnd, IDC_HACKSBTNEDIT),
 						NULL, NULL, RDW_ERASE | RDW_INVALIDATE | RDW_UPDATENOW);
-					if (tristate) RedrawWindow(GetDlgItem(hWnd, IDC_HACKSBTNRESET),
+					if (cfgdata.tristate) RedrawWindow(GetDlgItem(hWnd, IDC_HACKSBTNRESET),
 						NULL, NULL, RDW_ERASE | RDW_INVALIDATE | RDW_UPDATENOW);
 					break;
 				default:
@@ -5415,72 +5405,72 @@ LRESULT CALLBACK TracingTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
 		switch (LOWORD(wParam))
 		{
 		case IDC_TRACERESET:
-			if (current_app)
+			if (cfgdata.current_app)
 			{
-				cfgmask->DebugTraceLevel = 0;
+				cfgdata.selectedmask->DebugTraceLevel = 0;
 				tristate = TRUE;
 			}
 			else tristate = FALSE;
-			cfg->DebugTraceLevel = 0;
-			SetTraceCheckboxes(hWnd, cfg->DebugTraceLevel, cfgmask->DebugTraceLevel, tristate);
+			cfgdata.selectedcfg->DebugTraceLevel = 0;
+			SetTraceCheckboxes(hWnd, cfgdata.selectedcfg->DebugTraceLevel, cfgdata.selectedmask->DebugTraceLevel, tristate);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_LOGSYSINFO:
-			if (GetCheck(hWnd, IDC_LOGSYSINFO, NULL)) cfg->DebugTraceLevel |= 1;
-			else cfg->DebugTraceLevel &= ~1;
-			cfgmask->DebugTraceLevel = 1;
-			SetTraceCheckboxes(hWnd, cfg->DebugTraceLevel, cfgmask->DebugTraceLevel, FALSE);
+			if (GetCheck(hWnd, IDC_LOGSYSINFO, NULL)) cfgdata.selectedcfg->DebugTraceLevel |= 1;
+			else cfgdata.selectedcfg->DebugTraceLevel &= ~1;
+			cfgdata.selectedmask->DebugTraceLevel = 1;
+			SetTraceCheckboxes(hWnd, cfgdata.selectedcfg->DebugTraceLevel, cfgdata.selectedmask->DebugTraceLevel, FALSE);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_LOGERROR:
-			if (GetCheck(hWnd, IDC_LOGERROR, NULL)) cfg->DebugTraceLevel |= 1 << 1;
-			else cfg->DebugTraceLevel &= ~(1 << 1);
-			cfgmask->DebugTraceLevel = 1;
-			SetTraceCheckboxes(hWnd, cfg->DebugTraceLevel, cfgmask->DebugTraceLevel, FALSE);
+			if (GetCheck(hWnd, IDC_LOGERROR, NULL)) cfgdata.selectedcfg->DebugTraceLevel |= 1 << 1;
+			else cfgdata.selectedcfg->DebugTraceLevel &= ~(1 << 1);
+			cfgdata.selectedmask->DebugTraceLevel = 1;
+			SetTraceCheckboxes(hWnd, cfgdata.selectedcfg->DebugTraceLevel, cfgdata.selectedmask->DebugTraceLevel, FALSE);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_LOGAPI:
-			if (GetCheck(hWnd, IDC_LOGAPI, NULL)) cfg->DebugTraceLevel |= 1 << 2;
-			else cfg->DebugTraceLevel &= ~(1 << 2);
-			cfgmask->DebugTraceLevel = 1;
-			SetTraceCheckboxes(hWnd, cfg->DebugTraceLevel, cfgmask->DebugTraceLevel, FALSE);
+			if (GetCheck(hWnd, IDC_LOGAPI, NULL)) cfgdata.selectedcfg->DebugTraceLevel |= 1 << 2;
+			else cfgdata.selectedcfg->DebugTraceLevel &= ~(1 << 2);
+			cfgdata.selectedmask->DebugTraceLevel = 1;
+			SetTraceCheckboxes(hWnd, cfgdata.selectedcfg->DebugTraceLevel, cfgdata.selectedmask->DebugTraceLevel, FALSE);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_LOGAPIEXTENDED:
-			if (GetCheck(hWnd, IDC_LOGAPIEXTENDED, NULL)) cfg->DebugTraceLevel |= 1 << 3;
-			else cfg->DebugTraceLevel &= ~(1 << 3);
-			cfgmask->DebugTraceLevel = 1;
-			SetTraceCheckboxes(hWnd, cfg->DebugTraceLevel, cfgmask->DebugTraceLevel, FALSE);
+			if (GetCheck(hWnd, IDC_LOGAPIEXTENDED, NULL)) cfgdata.selectedcfg->DebugTraceLevel |= 1 << 3;
+			else cfgdata.selectedcfg->DebugTraceLevel &= ~(1 << 3);
+			cfgdata.selectedmask->DebugTraceLevel = 1;
+			SetTraceCheckboxes(hWnd, cfgdata.selectedcfg->DebugTraceLevel, cfgdata.selectedmask->DebugTraceLevel, FALSE);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_LOGAPIRESULT:
-			if (GetCheck(hWnd, IDC_LOGAPIRESULT, NULL)) cfg->DebugTraceLevel |= 1 << 5;
-			else cfg->DebugTraceLevel &= ~(1 << 5);
-			cfgmask->DebugTraceLevel = 1;
-			SetTraceCheckboxes(hWnd, cfg->DebugTraceLevel, cfgmask->DebugTraceLevel, FALSE);
+			if (GetCheck(hWnd, IDC_LOGAPIRESULT, NULL)) cfgdata.selectedcfg->DebugTraceLevel |= 1 << 5;
+			else cfgdata.selectedcfg->DebugTraceLevel &= ~(1 << 5);
+			cfgdata.selectedmask->DebugTraceLevel = 1;
+			SetTraceCheckboxes(hWnd, cfgdata.selectedcfg->DebugTraceLevel, cfgdata.selectedmask->DebugTraceLevel, FALSE);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_LOGSHADER:
-			if (GetCheck(hWnd, IDC_LOGSHADER, NULL)) cfg->DebugTraceLevel |= 1 << 4;
-			else cfg->DebugTraceLevel &= ~(1 << 4);
-			cfgmask->DebugTraceLevel = 1;
-			SetTraceCheckboxes(hWnd, cfg->DebugTraceLevel, cfgmask->DebugTraceLevel, FALSE);
+			if (GetCheck(hWnd, IDC_LOGSHADER, NULL)) cfgdata.selectedcfg->DebugTraceLevel |= 1 << 4;
+			else cfgdata.selectedcfg->DebugTraceLevel &= ~(1 << 4);
+			cfgdata.selectedmask->DebugTraceLevel = 1;
+			SetTraceCheckboxes(hWnd, cfgdata.selectedcfg->DebugTraceLevel, cfgdata.selectedmask->DebugTraceLevel, FALSE);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		case IDC_LOGMOUSEHOOK:
-			if (GetCheck(hWnd, IDC_LOGMOUSEHOOK, NULL)) cfg->DebugTraceLevel |= 1 << 16;
-			else cfg->DebugTraceLevel &= ~(1 << 16);
-			cfgmask->DebugTraceLevel = 1;
-			SetTraceCheckboxes(hWnd, cfg->DebugTraceLevel, cfgmask->DebugTraceLevel, FALSE);
+			if (GetCheck(hWnd, IDC_LOGMOUSEHOOK, NULL)) cfgdata.selectedcfg->DebugTraceLevel |= 1 << 16;
+			else cfgdata.selectedcfg->DebugTraceLevel &= ~(1 << 16);
+			cfgdata.selectedmask->DebugTraceLevel = 1;
+			SetTraceCheckboxes(hWnd, cfgdata.selectedcfg->DebugTraceLevel, cfgdata.selectedmask->DebugTraceLevel, FALSE);
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			break;
 		default:
 			break;
@@ -5565,13 +5555,13 @@ DWORD WINAPI ProgressThread(LPVOID hWndOut)
 
 void RefreshControls(HWND hWnd)
 {
-	if (current_app)
+	if (cfgdata.current_app)
 	{
 		EnableWindow(GetDlgItem(hTabs[3], IDC_PATHLABEL), TRUE);
 		EnableWindow(GetDlgItem(hTabs[3], IDC_PROFILEPATH), TRUE);
 		EnableWindow(GetDlgItem(hTabs[3], IDC_WRITEINI), TRUE);
-		SetDlgItemText(hTabs[3], IDC_PROFILEPATH, apps[current_app].path);
-		if (apps[current_app].builtin) EnableWindow(GetDlgItem(hWnd, IDC_REMOVE), FALSE);
+		SetDlgItemText(hTabs[3], IDC_PROFILEPATH, cfgdata.apps[cfgdata.current_app].path);
+		if (cfgdata.apps[cfgdata.current_app].builtin) EnableWindow(GetDlgItem(hWnd, IDC_REMOVE), FALSE);
 		else EnableWindow(GetDlgItem(hWnd, IDC_REMOVE), TRUE);
 	}
 	else
@@ -5583,9 +5573,9 @@ void RefreshControls(HWND hWnd)
 		EnableWindow(GetDlgItem(hWnd, IDC_REMOVE), FALSE);
 	}
 	// Set 3-state status
-	if (current_app && !tristate)
+	if (cfgdata.current_app && !cfgdata.tristate)
 	{
-		tristate = TRUE;
+		cfgdata.tristate = TRUE;
 		// Display tab
 		SendDlgItemMessage(hTabs[0], IDC_VIDMODE, CB_ADDSTRING, 0, (LPARAM)strdefault);
 		SendDlgItemMessage(hTabs[0], IDC_COLORDEPTH, CB_ADDSTRING, 0, (LPARAM)strdefault);
@@ -5637,9 +5627,9 @@ void RefreshControls(HWND hWnd)
 			}
 		}
 	}
-	else if (!current_app && tristate)
+	else if (!cfgdata.current_app && cfgdata.tristate)
 	{
-		tristate = FALSE;
+		cfgdata.tristate = FALSE;
 		// Display tab
 		SendDlgItemMessage(hTabs[0], IDC_VIDMODE, CB_DELETESTRING,
 			SendDlgItemMessage(hTabs[0], IDC_VIDMODE, CB_FINDSTRING, -1, (LPARAM)strdefault), 0);
@@ -5719,21 +5709,21 @@ void RefreshControls(HWND hWnd)
 	}
 	// Read settings into controls
 	// Display tab
-	SetCombo(hTabs[0], IDC_VIDMODE, cfg->scaler, cfgmask->scaler, tristate);
-	SetCombo(hTabs[0], IDC_COLORDEPTH, 0, 0, tristate);
-	SetCombo(hTabs[0], IDC_SCALE, cfg->scalingfilter, cfgmask->scalingfilter, tristate);
-	SetCombo(hTabs[0], IDC_EXTRAMODES, 0, 0, tristate);
-	SetAspectCombo(hTabs[0], IDC_ASPECT, cfg->aspect, (DWORD)cfgmask->aspect, tristate);
-	SetCombo(hTabs[0], IDC_SORTMODES, cfg->SortModes, cfgmask->SortModes, tristate);
-	SetCombo(hTabs[0], IDC_DPISCALE, cfg->DPIScale, cfgmask->DPIScale, tristate);
-	SetCombo(hTabs[0], IDC_VSYNC, cfg->vsync, cfgmask->vsync, tristate);
-	SetCombo(hTabs[0], IDC_FULLMODE, cfg->fullmode, cfgmask->fullmode, tristate);
-	SetCombo(hTabs[0], IDC_DARKMODE, cfg->DarkMode, cfgmask->DarkMode, tristate);
-	SetCombo(hTabs[0], IDC_WINDOWCORNER, cfg->WindowCorner, cfgmask->WindowCorner, tristate);
-	SetCheck(hTabs[0], IDC_COLOR, cfg->colormode, cfgmask->colormode, tristate);
-	SetCheck(hTabs[0], IDC_SINGLEBUFFER, cfg->SingleBufferDevice, cfgmask->SingleBufferDevice, tristate);
-	SetCheck(hTabs[0], IDC_SETDISPLAYCONFIG, cfg->UseSetDisplayConfig, cfgmask->UseSetDisplayConfig, tristate);
-	if (cfg->scaler == 8)
+	SetCombo(hTabs[0], IDC_VIDMODE, cfgdata.selectedcfg->scaler, cfgdata.selectedmask->scaler, cfgdata.tristate);
+	SetCombo(hTabs[0], IDC_COLORDEPTH, 0, 0, cfgdata.tristate);
+	SetCombo(hTabs[0], IDC_SCALE, cfgdata.selectedcfg->scalingfilter, cfgdata.selectedmask->scalingfilter, cfgdata.tristate);
+	SetCombo(hTabs[0], IDC_EXTRAMODES, 0, 0, cfgdata.tristate);
+	SetAspectCombo(hTabs[0], IDC_ASPECT, cfgdata.selectedcfg->aspect, (DWORD)cfgdata.selectedmask->aspect, cfgdata.tristate);
+	SetCombo(hTabs[0], IDC_SORTMODES, cfgdata.selectedcfg->SortModes, cfgdata.selectedmask->SortModes, cfgdata.tristate);
+	SetCombo(hTabs[0], IDC_DPISCALE, cfgdata.selectedcfg->DPIScale, cfgdata.selectedmask->DPIScale, cfgdata.tristate);
+	SetCombo(hTabs[0], IDC_VSYNC, cfgdata.selectedcfg->vsync, cfgdata.selectedmask->vsync, cfgdata.tristate);
+	SetCombo(hTabs[0], IDC_FULLMODE, cfgdata.selectedcfg->fullmode, cfgdata.selectedmask->fullmode, cfgdata.tristate);
+	SetCombo(hTabs[0], IDC_DARKMODE, cfgdata.selectedcfg->DarkMode, cfgdata.selectedmask->DarkMode, cfgdata.tristate);
+	SetCombo(hTabs[0], IDC_WINDOWCORNER, cfgdata.selectedcfg->WindowCorner, cfgdata.selectedmask->WindowCorner, cfgdata.tristate);
+	SetCheck(hTabs[0], IDC_COLOR, cfgdata.selectedcfg->colormode, cfgdata.selectedmask->colormode, cfgdata.tristate);
+	SetCheck(hTabs[0], IDC_SINGLEBUFFER, cfgdata.selectedcfg->SingleBufferDevice, cfgdata.selectedmask->SingleBufferDevice, cfgdata.tristate);
+	SetCheck(hTabs[0], IDC_SETDISPLAYCONFIG, cfgdata.selectedcfg->UseSetDisplayConfig, cfgdata.selectedmask->UseSetDisplayConfig, cfgdata.tristate);
+	if (cfgdata.selectedcfg->scaler == 8)
 	{
 		EnableWindow(GetDlgItem(hTabs[0], IDC_FIXEDSCALELABEL), TRUE);
 		EnableWindow(GetDlgItem(hTabs[0], IDC_FIXEDSCALELABELX), TRUE);
@@ -5749,7 +5739,7 @@ void RefreshControls(HWND hWnd)
 		EnableWindow(GetDlgItem(hTabs[0], IDC_FIXEDSCALEX), FALSE);
 		EnableWindow(GetDlgItem(hTabs[0], IDC_FIXEDSCALEY), FALSE);
 	}
-	if ((cfg->scaler == 9) || (cfg->scaler == 10))
+	if ((cfgdata.selectedcfg->scaler == 9) || (cfgdata.selectedcfg->scaler == 10))
 	{
 		EnableWindow(GetDlgItem(hTabs[0], IDC_CUSTOMMODELABEL), TRUE);
 		EnableWindow(GetDlgItem(hTabs[0], IDC_CUSTOMMODE), TRUE);
@@ -5761,17 +5751,17 @@ void RefreshControls(HWND hWnd)
 		EnableWindow(GetDlgItem(hTabs[0], IDC_CUSTOMMODE), FALSE);
 		EnableWindow(GetDlgItem(hTabs[0], IDC_SETMODE), FALSE);
 	}
-	SetFloat3place(hTabs[0], IDC_FIXEDSCALEX, cfg->DisplayMultiplierX, cfgmask->DisplayMultiplierX);
-	SetFloat3place(hTabs[0], IDC_FIXEDSCALEY, cfg->DisplayMultiplierY, cfgmask->DisplayMultiplierY);
-	SetResolution(hTabs[0], IDC_CUSTOMMODE, cfg, cfgmask);
-	SetWindowScaleCombo(hTabs[0], IDC_WINDOWSCALE, cfg->WindowScaleX, cfg->WindowScaleY,
-		(DWORD)cfgmask->WindowScaleX, (DWORD)cfgmask->WindowScaleY, tristate);
+	SetFloat3place(hTabs[0], IDC_FIXEDSCALEX, cfgdata.selectedcfg->DisplayMultiplierX, cfgdata.selectedmask->DisplayMultiplierX);
+	SetFloat3place(hTabs[0], IDC_FIXEDSCALEY, cfgdata.selectedcfg->DisplayMultiplierY, cfgdata.selectedmask->DisplayMultiplierY);
+	SetResolution(hTabs[0], IDC_CUSTOMMODE, cfgdata.selectedcfg, cfgdata.selectedmask);
+	SetWindowScaleCombo(hTabs[0], IDC_WINDOWSCALE, cfgdata.selectedcfg->WindowScaleX, cfgdata.selectedcfg->WindowScaleY,
+		(DWORD)cfgdata.selectedmask->WindowScaleX, (DWORD)cfgdata.selectedmask->WindowScaleY, cfgdata.tristate);
 	// Effects tab
-	SetCombo(hTabs[1], IDC_POSTSCALE, cfg->postfilter, cfgmask->postfilter, tristate);
-	SetPostScaleCombo(hTabs[1], IDC_POSTSCALESIZE, cfg->postsizex, cfg->postsizey,
-		(DWORD)cfgmask->postsizex, (DWORD)cfgmask->postsizey, tristate);
-	SetCombo(hTabs[1], IDC_PRIMARYSCALE, cfg->primaryscale, cfgmask->primaryscale, tristate);
-	if (cfg->primaryscale == 12)
+	SetCombo(hTabs[1], IDC_POSTSCALE, cfgdata.selectedcfg->postfilter, cfgdata.selectedmask->postfilter, cfgdata.tristate);
+	SetPostScaleCombo(hTabs[1], IDC_POSTSCALESIZE, cfgdata.selectedcfg->postsizex, cfgdata.selectedcfg->postsizey,
+		(DWORD)cfgdata.selectedmask->postsizex, (DWORD)cfgdata.selectedmask->postsizey, cfgdata.tristate);
+	SetCombo(hTabs[1], IDC_PRIMARYSCALE, cfgdata.selectedcfg->primaryscale, cfgdata.selectedmask->primaryscale, cfgdata.tristate);
+	if (cfgdata.selectedcfg->primaryscale == 12)
 	{
 		EnableWindow(GetDlgItem(hTabs[1], IDC_CUSTOMSCALELABEL), TRUE);
 		EnableWindow(GetDlgItem(hTabs[1], IDC_CUSTOMSCALELABELX), TRUE);
@@ -5787,49 +5777,49 @@ void RefreshControls(HWND hWnd)
 		EnableWindow(GetDlgItem(hTabs[1], IDC_CUSTOMSCALELABELY), FALSE);
 		EnableWindow(GetDlgItem(hTabs[1], IDC_CUSTOMSCALEY), FALSE);
 	}
-	SetFloat3place(hTabs[1], IDC_CUSTOMSCALEX, cfg->primaryscalex, cfgmask->primaryscalex);
-	SetFloat3place(hTabs[1], IDC_CUSTOMSCALEY, cfg->primaryscaley, cfgmask->primaryscaley);
-	SetText(hTabs[1], IDC_SHADER, cfg->shaderfile, cfgmask->shaderfile, tristate);
-	SetCombo(hTabs[1], IDC_BLTFILTER, cfg->BltScale, cfgmask->BltScale, tristate);
+	SetFloat3place(hTabs[1], IDC_CUSTOMSCALEX, cfgdata.selectedcfg->primaryscalex, cfgdata.selectedmask->primaryscalex);
+	SetFloat3place(hTabs[1], IDC_CUSTOMSCALEY, cfgdata.selectedcfg->primaryscaley, cfgdata.selectedmask->primaryscaley);
+	SetText(hTabs[1], IDC_SHADER, cfgdata.selectedcfg->shaderfile, cfgdata.selectedmask->shaderfile, cfgdata.tristate);
+	SetCombo(hTabs[1], IDC_BLTFILTER, cfgdata.selectedcfg->BltScale, cfgdata.selectedmask->BltScale, cfgdata.tristate);
 	// Removed until implemented
-	/* SetInteger(hTabs[1], IDC_BLTTHRESHOLD, cfg->BltThreshold, cfgmask->BltThreshold);
-	if (cfgmask->BltThreshold)
+	/* SetInteger(hTabs[1], IDC_BLTTHRESHOLD, cfgdata.selectedcfg->BltThreshold, cfgdata.selectedmask->BltThreshold);
+	if (cfgdata.selectedmask->BltThreshold)
 	{
-		SendDlgItemMessage(hTabs[1], IDC_BLTTHRESHOLDSLIDER, TBM_SETPOS, TRUE, cfg->BltThreshold);
+		SendDlgItemMessage(hTabs[1], IDC_BLTTHRESHOLDSLIDER, TBM_SETPOS, TRUE, cfgdata.selectedcfg->BltThreshold);
 	}
 	else SendDlgItemMessage(hTabs[1], IDC_BLTTHRESHOLDSLIDER, TBM_SETPOS, TRUE, 127);*/
 	// 3D tab
-	SetCombo(hTabs[2], IDC_TEXFILTER, cfg->texfilter, cfgmask->texfilter, tristate);
-	SetCombo(hTabs[2], IDC_ANISO, cfg->anisotropic, cfgmask->anisotropic, tristate);
-	SetCombo(hTabs[2], IDC_MSAA, cfg->msaa, cfgmask->msaa, tristate);
-	SetCombo(hTabs[2], IDC_ASPECT3D, cfg->aspect3d, cfgmask->aspect3d, tristate);
-	SetCombo(hTabs[2], IDC_LOWCOLORRENDER, cfg->LowColorRendering, cfgmask->LowColorRendering, tristate);
-	SetCombo(hTabs[2], IDC_DITHERING, cfg->EnableDithering, cfgmask->EnableDithering, tristate);
-	SetCombo(hTabs[2], IDC_LIMITTEXFORMATS, cfg->LimitTextureFormats, cfgmask->LimitTextureFormats, tristate);
+	SetCombo(hTabs[2], IDC_TEXFILTER, cfgdata.selectedcfg->texfilter, cfgdata.selectedmask->texfilter, cfgdata.tristate);
+	SetCombo(hTabs[2], IDC_ANISO, cfgdata.selectedcfg->anisotropic, cfgdata.selectedmask->anisotropic, cfgdata.tristate);
+	SetCombo(hTabs[2], IDC_MSAA, cfgdata.selectedcfg->msaa, cfgdata.selectedmask->msaa, cfgdata.tristate);
+	SetCombo(hTabs[2], IDC_ASPECT3D, cfgdata.selectedcfg->aspect3d, cfgdata.selectedmask->aspect3d, cfgdata.tristate);
+	SetCombo(hTabs[2], IDC_LOWCOLORRENDER, cfgdata.selectedcfg->LowColorRendering, cfgdata.selectedmask->LowColorRendering, cfgdata.tristate);
+	SetCombo(hTabs[2], IDC_DITHERING, cfgdata.selectedcfg->EnableDithering, cfgdata.selectedmask->EnableDithering, cfgdata.tristate);
+	SetCombo(hTabs[2], IDC_LIMITTEXFORMATS, cfgdata.selectedcfg->LimitTextureFormats, cfgdata.selectedmask->LimitTextureFormats, cfgdata.tristate);
 	// Advanced tab
-	SetCombo(hTabs[3], IDC_TEXTUREFORMAT, cfg->TextureFormat, cfgmask->TextureFormat, tristate);
-	SetCombo(hTabs[3], IDC_TEXUPLOAD, cfg->TexUpload, cfgmask->TexUpload, tristate);
-	SetCombo(hTabs[3], IDC_WINDOWPOS, cfg->WindowPosition, cfgmask->WindowPosition, tristate);
-	SetCheck(hTabs[3], IDC_REMEMBERWINDOWPOS, cfg->RememberWindowPosition, cfgmask->RememberWindowPosition, tristate);
-	SetCheck(hTabs[3], IDC_REMEMBERWINDOWSIZE, cfg->RememberWindowSize, cfgmask->RememberWindowSize, tristate);
-	SetInteger(hTabs[3], IDC_WINDOWX, cfg->WindowX, cfgmask->WindowX);
-	SetInteger(hTabs[3], IDC_WINDOWY, cfg->WindowY, cfgmask->WindowY);
-	SetInteger(hTabs[3], IDC_WINDOWWIDTH, cfg->WindowWidth, cfgmask->WindowWidth);
-	SetInteger(hTabs[3], IDC_WINDOWHEIGHT, cfg->WindowHeight, cfgmask->WindowHeight);
-	SetCheck(hTabs[3], IDC_WINDOWMAXIMIZED, cfg->WindowMaximized, cfgmask->WindowMaximized, tristate);
-	SetCheck(hTabs[3], IDC_NOAUTOSIZE, cfg->NoResizeWindow, cfgmask->NoResizeWindow, tristate);
-	SetCheck(hTabs[3], IDC_CAPTUREMOUSE, cfg->CaptureMouse, cfgmask->CaptureMouse, tristate);
+	SetCombo(hTabs[3], IDC_TEXTUREFORMAT, cfgdata.selectedcfg->TextureFormat, cfgdata.selectedmask->TextureFormat, cfgdata.tristate);
+	SetCombo(hTabs[3], IDC_TEXUPLOAD, cfgdata.selectedcfg->TexUpload, cfgdata.selectedmask->TexUpload, cfgdata.tristate);
+	SetCombo(hTabs[3], IDC_WINDOWPOS, cfgdata.selectedcfg->WindowPosition, cfgdata.selectedmask->WindowPosition, cfgdata.tristate);
+	SetCheck(hTabs[3], IDC_REMEMBERWINDOWPOS, cfgdata.selectedcfg->RememberWindowPosition, cfgdata.selectedmask->RememberWindowPosition, cfgdata.tristate);
+	SetCheck(hTabs[3], IDC_REMEMBERWINDOWSIZE, cfgdata.selectedcfg->RememberWindowSize, cfgdata.selectedmask->RememberWindowSize, cfgdata.tristate);
+	SetInteger(hTabs[3], IDC_WINDOWX, cfgdata.selectedcfg->WindowX, cfgdata.selectedmask->WindowX);
+	SetInteger(hTabs[3], IDC_WINDOWY, cfgdata.selectedcfg->WindowY, cfgdata.selectedmask->WindowY);
+	SetInteger(hTabs[3], IDC_WINDOWWIDTH, cfgdata.selectedcfg->WindowWidth, cfgdata.selectedmask->WindowWidth);
+	SetInteger(hTabs[3], IDC_WINDOWHEIGHT, cfgdata.selectedcfg->WindowHeight, cfgdata.selectedmask->WindowHeight);
+	SetCheck(hTabs[3], IDC_WINDOWMAXIMIZED, cfgdata.selectedcfg->WindowMaximized, cfgdata.selectedmask->WindowMaximized, cfgdata.tristate);
+	SetCheck(hTabs[3], IDC_NOAUTOSIZE, cfgdata.selectedcfg->NoResizeWindow, cfgdata.selectedmask->NoResizeWindow, cfgdata.tristate);
+	SetCheck(hTabs[3], IDC_CAPTUREMOUSE, cfgdata.selectedcfg->CaptureMouse, cfgdata.selectedmask->CaptureMouse, cfgdata.tristate);
 	// Debug tab
 	RedrawWindow(GetDlgItem(hTabs[4], IDC_DEBUGLIST), NULL, NULL, RDW_INVALIDATE);
-	SetGLCombo(hTabs[4], IDC_GLVERSION, &cfg->DebugMaxGLVersionMajor, &cfg->DebugMaxGLVersionMinor,
-		&cfgmask->DebugMaxGLVersionMajor, &cfgmask->DebugMaxGLVersionMinor, tristate, hWnd);
+	SetGLCombo(hTabs[4], IDC_GLVERSION, &cfgdata.selectedcfg->DebugMaxGLVersionMajor, &cfgdata.selectedcfg->DebugMaxGLVersionMinor,
+		&cfgdata.selectedmask->DebugMaxGLVersionMajor, &cfgdata.selectedmask->DebugMaxGLVersionMinor, cfgdata.tristate, hWnd);
 	// Hacks tab
 	if((hackstabitem == 3) || (hackstabitem == 6))
 		UpdateHacksControl(GetDlgItem(hTabs[5], IDC_HACKSLIST), IDC_HACKSEDIT, hackstabitem);
 	else UpdateHacksControl(GetDlgItem(hTabs[5], IDC_HACKSLIST), IDC_HACKSDROPDOWN, hackstabitem);
 	RedrawWindow(GetDlgItem(hTabs[5], IDC_HACKSLIST), NULL, NULL, RDW_INVALIDATE);
 	// Tracing tab
-	SetTraceCheckboxes(hTabs[6], cfg->DebugTraceLevel, cfgmask->DebugTraceLevel, tristate);
+	SetTraceCheckboxes(hTabs[6], cfgdata.selectedcfg->DebugTraceLevel, cfgdata.selectedmask->DebugTraceLevel, cfgdata.tristate);
 }
 
 static void AddFile(LPTSTR filename, HWND hWnd)
@@ -5862,52 +5852,52 @@ static void AddFile(LPTSTR filename, HWND hWnd)
 		LPTSTR newkey2 = (LPTSTR)malloc((_tcslen(newkey) + 24) * sizeof(TCHAR));
 		_tcscpy(newkey2, profilespath2);
 		_tcscat(newkey2, newkey);
-		appcount++;
-		if (appcount > maxapps)
+		cfgdata.appcount++;
+		if (cfgdata.appcount > cfgdata.maxapps)
 		{
-			maxapps += 128;
-			apps = (app_setting *)realloc(apps, maxapps * sizeof(app_setting));
+			cfgdata.maxapps += 128;
+			cfgdata.apps = (app_setting *)realloc(cfgdata.apps, cfgdata.maxapps * sizeof(app_setting));
 		}
 		RegOpenKeyEx(HKEY_CURRENT_USER, newkey2, 0, KEY_READ, &hKey);
 		RegQueryValueEx(hKey, _T("InstallPath"), NULL, NULL, NULL, &buffersize);
 		regbuffer = (LPTSTR)malloc(buffersize);
 		regbuffer[0] = 0;
 		error = RegQueryValueEx(hKey, _T("InstallPath"), NULL, NULL, (LPBYTE)regbuffer, &buffersize);
-		apps[appcount - 1].regkey = (LPTSTR)malloc((_tcslen(newkey) + 1) * sizeof(TCHAR));
-		_tcscpy(apps[appcount - 1].regkey, newkey);
-		GetConfig(&apps[appcount - 1].cfg, &apps[appcount - 1].mask, newkey);
-		apps[appcount - 1].dirty = FALSE;
+		cfgdata.apps[cfgdata.appcount - 1].regkey = (LPTSTR)malloc((_tcslen(newkey) + 1) * sizeof(TCHAR));
+		_tcscpy(cfgdata.apps[cfgdata.appcount - 1].regkey, newkey);
+		GetConfig(&cfgdata.apps[cfgdata.appcount - 1].cfg, &cfgdata.apps[cfgdata.appcount - 1].mask, newkey);
+		cfgdata.apps[cfgdata.appcount - 1].dirty = FALSE;
 		free(newkey2);
 		if ((regbuffer[0] == 0) || error != ERROR_SUCCESS)
 		{
 			// Default icon
-			apps[appcount - 1].icon = LoadIcon(NULL, IDI_APPLICATION);
-			apps[appcount - 1].icon_shared = TRUE;
-			apps[appcount - 1].name = (LPTSTR)malloc((_tcslen(newkey) + 1) * sizeof(TCHAR));
-			_tcscpy(apps[appcount - 1].name, newkey);
+			cfgdata.apps[cfgdata.appcount - 1].icon = LoadIcon(NULL, IDI_APPLICATION);
+			cfgdata.apps[cfgdata.appcount - 1].icon_shared = TRUE;
+			cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(newkey) + 1) * sizeof(TCHAR));
+			_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, newkey);
 			return;
 		}
 		if (_tcsrchr(newkey, _T('-'))) *(_tcsrchr(newkey, _T('-'))) = 0;
 		path = (LPTSTR)malloc(((_tcslen(regbuffer) + _tcslen(newkey) + 2)) * sizeof(TCHAR));
 		_tcscpy(path, regbuffer);
-		_tcscpy(apps[appcount - 1].path, path);
+		_tcscpy(cfgdata.apps[cfgdata.appcount - 1].path, path);
 		_tcscat(path, _T("\\"));
 		_tcscat(path, newkey);
 		if (GetFileAttributes(path) == INVALID_FILE_ATTRIBUTES)
 		{
 			// Default icon
-			apps[appcount - 1].icon = LoadIcon(NULL, IDI_APPLICATION);
-			apps[appcount - 1].icon_shared = TRUE;
-			apps[appcount - 1].name = (LPTSTR)malloc((_tcslen(newkey) + 1) * sizeof(TCHAR));
-			_tcscpy(apps[appcount - 1].name, newkey);
+			cfgdata.apps[cfgdata.appcount - 1].icon = LoadIcon(NULL, IDI_APPLICATION);
+			cfgdata.apps[cfgdata.appcount - 1].icon_shared = TRUE;
+			cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(newkey) + 1) * sizeof(TCHAR));
+			_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, newkey);
 			return;
 		}
 		else
 		{
 			// Get exe attributes
 			error = (LONG)SHGetFileInfo(path, 0, &fileinfo, sizeof(SHFILEINFO), SHGFI_ICON | SHGFI_SMALLICON | SHGFI_ADDOVERLAYS);
-			apps[appcount - 1].icon = fileinfo.hIcon;
-			apps[appcount - 1].icon_shared = FALSE;
+			cfgdata.apps[cfgdata.appcount - 1].icon = fileinfo.hIcon;
+			cfgdata.apps[cfgdata.appcount - 1].icon_shared = FALSE;
 			verinfosize = GetFileVersionInfoSize(path, NULL);
 			verinfo = malloc(verinfosize);
 			hasname = FALSE;
@@ -5920,8 +5910,8 @@ static void AddFile(LPTSTR filename, HWND hWnd)
 					if (VerQueryValue(verinfo, verpath, (LPVOID*)&outbuffer, &outlen))
 					{
 						hasname = TRUE;
-						apps[appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
-						_tcscpy(apps[appcount - 1].name, outbuffer);
+						cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
+						_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, outbuffer);
 					}
 					else
 					{
@@ -5929,8 +5919,8 @@ static void AddFile(LPTSTR filename, HWND hWnd)
 						if (VerQueryValue(verinfo, verpath, (LPVOID*)&outbuffer, &outlen))
 						{
 							hasname = TRUE;
-							apps[appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
-							_tcscpy(apps[appcount - 1].name, outbuffer);
+							cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
+							_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, outbuffer);
 						}
 						else
 						{
@@ -5938,8 +5928,8 @@ static void AddFile(LPTSTR filename, HWND hWnd)
 							if (VerQueryValue(verinfo, verpath, (LPVOID*)&outbuffer, &outlen))
 							{
 								hasname = TRUE;
-								apps[appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
-								_tcscpy(apps[appcount - 1].name, outbuffer);
+								cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
+								_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, outbuffer);
 							}
 						}
 					}
@@ -5947,14 +5937,14 @@ static void AddFile(LPTSTR filename, HWND hWnd)
 			}
 			if (!hasname)
 			{
-				apps[appcount - 1].name = (LPTSTR)malloc((_tcslen(newkey) + 1) * sizeof(TCHAR));
-				_tcscpy(apps[appcount - 1].name, newkey);
+				cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(newkey) + 1) * sizeof(TCHAR));
+				_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, newkey);
 			}
 			free(verinfo);
 			free(path);
 		}
 		SendDlgItemMessage(hWnd, IDC_APPS, CB_SETCURSEL,
-			SendDlgItemMessage(hWnd, IDC_APPS, CB_ADDSTRING, 0, (LPARAM)apps[appcount - 1].name), 0);
+			SendDlgItemMessage(hWnd, IDC_APPS, CB_ADDSTRING, 0, (LPARAM)cfgdata.apps[cfgdata.appcount - 1].name), 0);
 		SendMessage(hWnd, WM_COMMAND, IDC_APPS + 0x10000, 0);
 		RegCloseKey(hKey);
 		free(regbuffer);
@@ -6062,21 +6052,21 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SetWindowPos(hWnd, HWND_TOP,r.left,r.top,0,0, SWP_NOSIZE);
 		DestroyWindow(hTempWnd);
 		UnregisterClass(_T("DXGLConfigDlgPosition"), GetModuleHandle(NULL));
-		tristate = FALSE;
-		maxapps = 128;
-		apps = (app_setting *)malloc(maxapps*sizeof(app_setting));
-		apps[0].name = (TCHAR*)malloc(7 * sizeof(TCHAR));
-		_tcscpy(apps[0].name,_T("Global"));
-		apps[0].regkey = (TCHAR*)malloc((_tcslen(regglobal)+1) * sizeof(TCHAR));
-		_tcscpy(apps[0].regkey,regglobal);
-		GetGlobalConfigWithMask(&apps[0].cfg, &apps[0].mask, FALSE);
-		cfg = &apps[0].cfg;
-		cfgmask = &apps[0].mask;
-		dirty = &apps[0].dirty;
-		apps[0].dirty = FALSE;
-		apps[0].icon = LoadIcon(GetModuleHandle(NULL),MAKEINTRESOURCE(IDI_STAR));
-		apps[0].icon_shared = TRUE;
-		apps[0].path[0] = 0;
+		cfgdata.tristate = FALSE;
+		cfgdata.maxapps = 128;
+		cfgdata.apps = (app_setting *)malloc(cfgdata.maxapps*sizeof(app_setting));
+		cfgdata.apps[0].name = (TCHAR*)malloc(7 * sizeof(TCHAR));
+		_tcscpy(cfgdata.apps[0].name,_T("Global"));
+		cfgdata.apps[0].regkey = (TCHAR*)malloc((_tcslen(regglobal)+1) * sizeof(TCHAR));
+		_tcscpy(cfgdata.apps[0].regkey,regglobal);
+		GetGlobalConfigWithMask(&cfgdata.apps[0].cfg, &cfgdata.apps[0].mask, FALSE);
+		cfgdata.selectedcfg = &cfgdata.apps[0].cfg;
+		cfgdata.selectedmask = &cfgdata.apps[0].mask;
+		cfgdata.dirty = &cfgdata.apps[0].dirty;
+		cfgdata.apps[0].dirty = FALSE;
+		cfgdata.apps[0].icon = LoadIcon(GetModuleHandle(NULL),MAKEINTRESOURCE(IDI_STAR));
+		cfgdata.apps[0].icon_shared = TRUE;
+		cfgdata.apps[0].path[0] = 0;
 		SetClassLongPtr(hWnd,GCLP_HICON,(LONG)LoadIcon(hinstance,(LPCTSTR)IDI_DXGL));
 		SetClassLongPtr(hWnd,GCLP_HICONSM,(LONG)LoadIcon(hinstance,(LPCTSTR)IDI_DXGLSM));
 		// Get core count
@@ -6106,7 +6096,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 				if(maxcoverage) for(i = 0; i < maxcoverage; i++)
 				{
 					msaamodes[i] = coveragemodes[2*i]+(4096*coveragemodes[(2*i)+1]);
-					msaa_available = TRUE;
+					cfgdata.msaa_available = TRUE;
 				}
 			}
 		}
@@ -6231,8 +6221,8 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[0], IDC_VIDMODE, CB_ADDSTRING, 9, (LPARAM)buffer);
 		_tcscpy(buffer, _T("Custom size, centered"));
 		SendDlgItemMessage(hTabs[0], IDC_VIDMODE, CB_ADDSTRING, 10, (LPARAM)buffer);
-		SendDlgItemMessage(hTabs[0],IDC_VIDMODE,CB_SETCURSEL,cfg->scaler,0);
-		if (cfg->scaler == 8)
+		SendDlgItemMessage(hTabs[0],IDC_VIDMODE,CB_SETCURSEL,cfgdata.selectedcfg->scaler,0);
+		if (cfgdata.selectedcfg->scaler == 8)
 		{
 			EnableWindow(GetDlgItem(hTabs[0], IDC_FIXEDSCALELABEL), TRUE);
 			EnableWindow(GetDlgItem(hTabs[0], IDC_FIXEDSCALELABELX), TRUE);
@@ -6248,7 +6238,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 			EnableWindow(GetDlgItem(hTabs[0], IDC_FIXEDSCALEX), FALSE);
 			EnableWindow(GetDlgItem(hTabs[0], IDC_FIXEDSCALEY), FALSE);
 		}
-		if ((cfg->scaler == 9) || (cfg->scaler == 10))
+		if ((cfgdata.selectedcfg->scaler == 9) || (cfgdata.selectedcfg->scaler == 10))
 		{
 			EnableWindow(GetDlgItem(hTabs[0], IDC_CUSTOMMODELABEL), TRUE);
 			EnableWindow(GetDlgItem(hTabs[0], IDC_CUSTOMMODE), TRUE);
@@ -6261,10 +6251,10 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 			EnableWindow(GetDlgItem(hTabs[0], IDC_SETMODE), FALSE);
 		}
 		// custom scale
-		SetFloat3place(hTabs[0], IDC_FIXEDSCALEX, cfg->DisplayMultiplierX, cfgmask->DisplayMultiplierX);
-		SetFloat3place(hTabs[0], IDC_FIXEDSCALEY, cfg->DisplayMultiplierY, cfgmask->DisplayMultiplierY);
+		SetFloat3place(hTabs[0], IDC_FIXEDSCALEX, cfgdata.selectedcfg->DisplayMultiplierX, cfgdata.selectedmask->DisplayMultiplierX);
+		SetFloat3place(hTabs[0], IDC_FIXEDSCALEY, cfgdata.selectedcfg->DisplayMultiplierY, cfgdata.selectedmask->DisplayMultiplierY);
 		// custom resolution
-		SetResolution(hTabs[0], IDC_CUSTOMMODE, cfg, cfgmask);
+		SetResolution(hTabs[0], IDC_CUSTOMMODE, cfgdata.selectedcfg, cfgdata.selectedmask);
 		// window scale
 		_tcscpy(buffer, _T("1x"));
 		SendDlgItemMessage(hTabs[0], IDC_WINDOWSCALE, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6274,8 +6264,8 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[0], IDC_WINDOWSCALE, CB_ADDSTRING, 0, (LPARAM)buffer);
 		_tcscpy(buffer, _T("4x"));
 		SendDlgItemMessage(hTabs[0], IDC_WINDOWSCALE, CB_ADDSTRING, 0, (LPARAM)buffer);
-		SetWindowScaleCombo(hTabs[0], IDC_WINDOWSCALE, cfg->WindowScaleX, cfg->WindowScaleY,
-			(DWORD)cfgmask->WindowScaleX, (DWORD)cfgmask->WindowScaleY, tristate);
+		SetWindowScaleCombo(hTabs[0], IDC_WINDOWSCALE, cfgdata.selectedcfg->WindowScaleX, cfgdata.selectedcfg->WindowScaleY,
+			(DWORD)cfgdata.selectedmask->WindowScaleX, (DWORD)cfgdata.selectedmask->WindowScaleY, cfgdata.tristate);
 		// fullscreen window mode
 		_tcscpy(buffer, _T("Exclusive fullscreen"));
 		SendDlgItemMessage(hTabs[0], IDC_FULLMODE, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6289,7 +6279,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[0], IDC_FULLMODE, CB_ADDSTRING, 4, (LPARAM)buffer);
 		_tcscpy(buffer, _T("Borderless window (scaled)"));
 		SendDlgItemMessage(hTabs[0], IDC_FULLMODE, CB_ADDSTRING, 5, (LPARAM)buffer);
-		SendDlgItemMessage(hTabs[0], IDC_FULLMODE, CB_SETCURSEL, cfg->fullmode, 0);
+		SendDlgItemMessage(hTabs[0], IDC_FULLMODE, CB_SETCURSEL, cfgdata.selectedcfg->fullmode, 0);
 		// vsync mode
 		_tcscpy(buffer, _T("Application default"));
 		SendDlgItemMessage(hTabs[0], IDC_VSYNC, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6297,15 +6287,15 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[0], IDC_VSYNC, CB_ADDSTRING, 1, (LPARAM)buffer);
 		_tcscpy(buffer, _T("Enabled every flip or primary Blt"));
 		SendDlgItemMessage(hTabs[0], IDC_VSYNC, CB_ADDSTRING, 2, (LPARAM)buffer);
-		SendDlgItemMessage(hTabs[0], IDC_VSYNC, CB_SETCURSEL, cfg->vsync, 0);
+		SendDlgItemMessage(hTabs[0], IDC_VSYNC, CB_SETCURSEL, cfgdata.selectedcfg->vsync, 0);
 		// colormode
-		if (cfg->colormode) SendDlgItemMessage(hTabs[0], IDC_COLOR, BM_SETCHECK, BST_CHECKED, 0);
+		if (cfgdata.selectedcfg->colormode) SendDlgItemMessage(hTabs[0], IDC_COLOR, BM_SETCHECK, BST_CHECKED, 0);
 		else SendDlgItemMessage(hTabs[0], IDC_COLOR, BM_SETCHECK, BST_UNCHECKED, 0);
 		// single buffer
-		if(cfg->SingleBufferDevice) SendDlgItemMessage(hTabs[0], IDC_SINGLEBUFFER, BM_SETCHECK, BST_CHECKED, 0);
+		if(cfgdata.selectedcfg->SingleBufferDevice) SendDlgItemMessage(hTabs[0], IDC_SINGLEBUFFER, BM_SETCHECK, BST_CHECKED, 0);
 		else SendDlgItemMessage(hTabs[0], IDC_SINGLEBUFFER, BM_SETCHECK, BST_UNCHECKED, 0);
 		// use SetDisplayConfig
-		if (cfg->UseSetDisplayConfig) SendDlgItemMessage(hTabs[0], IDC_SETDISPLAYCONFIG, BM_SETCHECK, BST_CHECKED, 0);
+		if (cfgdata.selectedcfg->UseSetDisplayConfig) SendDlgItemMessage(hTabs[0], IDC_SETDISPLAYCONFIG, BM_SETCHECK, BST_CHECKED, 0);
 		else SendDlgItemMessage(hTabs[0], IDC_SETDISPLAYCONFIG, BM_SETCHECK, BST_UNCHECKED, 0);
 		if ((osver.dwMajorVersion > 6) || ((osver.dwMajorVersion) == 6 && (osver.dwMinorVersion >= 1)))
 			EnableWindow(GetDlgItem(hTabs[0], IDC_SETDISPLAYCONFIG), TRUE);
@@ -6314,7 +6304,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[1], IDC_POSTSCALE, CB_ADDSTRING, 0, (LPARAM)buffer);
 		_tcscpy(buffer, _T("Bilinear"));
 		SendDlgItemMessage(hTabs[1], IDC_POSTSCALE, CB_ADDSTRING, 1, (LPARAM)buffer);
-		SendDlgItemMessage(hTabs[1], IDC_POSTSCALE, CB_SETCURSEL, cfg->postfilter, 0);
+		SendDlgItemMessage(hTabs[1], IDC_POSTSCALE, CB_SETCURSEL, cfgdata.selectedcfg->postfilter, 0);
 		// postprocess scaling sizes
 		_tcscpy(buffer, _T("Auto"));
 		SendDlgItemMessage(hTabs[1], IDC_POSTSCALESIZE, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6328,8 +6318,8 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[1], IDC_POSTSCALESIZE, CB_ADDSTRING, 0, (LPARAM)buffer);
 		_tcscpy(buffer, _T("4x"));
 		SendDlgItemMessage(hTabs[1], IDC_POSTSCALESIZE, CB_ADDSTRING, 0, (LPARAM)buffer);
-		SetPostScaleCombo(hTabs[1], IDC_POSTSCALESIZE, cfg->postsizex, cfg->postsizey,
-			(DWORD)cfgmask->postsizex, (DWORD)cfgmask->postsizey, tristate);
+		SetPostScaleCombo(hTabs[1], IDC_POSTSCALESIZE, cfgdata.selectedcfg->postsizex, cfgdata.selectedcfg->postsizey,
+			(DWORD)cfgdata.selectedmask->postsizex, (DWORD)cfgdata.selectedmask->postsizey, cfgdata.tristate);
 		// primary scaling
 		_tcscpy(buffer, _T("1x scale"));
 		SendDlgItemMessage(hTabs[1], IDC_PRIMARYSCALE, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6357,9 +6347,9 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[1], IDC_PRIMARYSCALE, CB_ADDSTRING, 0, (LPARAM)buffer);
 		_tcscpy(buffer, _T("Custom scale"));
 		SendDlgItemMessage(hTabs[1], IDC_PRIMARYSCALE, CB_ADDSTRING, 0, (LPARAM)buffer);
-		SendDlgItemMessage(hTabs[1], IDC_PRIMARYSCALE, CB_SETCURSEL, cfg->primaryscale, 0);
+		SendDlgItemMessage(hTabs[1], IDC_PRIMARYSCALE, CB_SETCURSEL, cfgdata.selectedcfg->primaryscale, 0);
 		// Primary scaling size
-		if (cfg->primaryscale == 12)
+		if (cfgdata.selectedcfg->primaryscale == 12)
 		{
 			EnableWindow(GetDlgItem(hTabs[1],IDC_CUSTOMSCALELABEL), TRUE);
 			EnableWindow(GetDlgItem(hTabs[1],IDC_CUSTOMSCALELABELX), TRUE);
@@ -6375,14 +6365,14 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 			EnableWindow(GetDlgItem(hTabs[1], IDC_CUSTOMSCALELABELY), FALSE);
 			EnableWindow(GetDlgItem(hTabs[1], IDC_CUSTOMSCALEY), FALSE);
 		}
-		SetFloat3place(hTabs[1], IDC_CUSTOMSCALEX, cfg->primaryscalex, cfgmask->primaryscalex);
-		SetFloat3place(hTabs[1], IDC_CUSTOMSCALEY, cfg->primaryscaley, cfgmask->primaryscaley);
+		SetFloat3place(hTabs[1], IDC_CUSTOMSCALEX, cfgdata.selectedcfg->primaryscalex, cfgdata.selectedmask->primaryscalex);
+		SetFloat3place(hTabs[1], IDC_CUSTOMSCALEY, cfgdata.selectedcfg->primaryscaley, cfgdata.selectedmask->primaryscaley);
 		// scaling filter
 		_tcscpy(buffer,_T("Nearest"));
 		SendDlgItemMessage(hTabs[0], IDC_SCALE, CB_ADDSTRING, 0, (LPARAM)buffer);
 		_tcscpy(buffer,_T("Bilinear"));
 		SendDlgItemMessage(hTabs[0],IDC_SCALE,CB_ADDSTRING,1,(LPARAM)buffer);
-		SendDlgItemMessage(hTabs[0],IDC_SCALE,CB_SETCURSEL,cfg->scalingfilter,0);
+		SendDlgItemMessage(hTabs[0],IDC_SCALE,CB_SETCURSEL,cfgdata.selectedcfg->scalingfilter,0);
 		// Blt scaling filter
 		_tcscpy(buffer, _T("Nearest"));
 		SendDlgItemMessage(hTabs[1], IDC_BLTFILTER, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6396,13 +6386,13 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		_tcscpy(buffer, _T("Bilinear, soft colorkey"));
 		SendDlgItemMessage(hTabs[1], IDC_BLTFILTER, CB_ADDSTRING, 4, (LPARAM)buffer);
 		*/
-		SendDlgItemMessage(hTabs[1], IDC_BLTFILTER, CB_SETCURSEL, cfg->BltScale, 0);
+		SendDlgItemMessage(hTabs[1], IDC_BLTFILTER, CB_SETCURSEL, cfgdata.selectedcfg->BltScale, 0);
 		// Removed for DXGL 0.5.13 release
 		// Blt scaling threshold
 		// SendDlgItemMessage(hTabs[1], IDC_BLTTHRESHOLDSLIDER, TBM_SETRANGE, 0, 0xFE0000);
-		// SendDlgItemMessage(hTabs[1], IDC_BLTTHRESHOLDSLIDER, TBM_SETPOS, TRUE, cfg->BltThreshold);
+		// SendDlgItemMessage(hTabs[1], IDC_BLTTHRESHOLDSLIDER, TBM_SETPOS, TRUE, cfgdata.selectedcfg->BltThreshold);
 		// SendDlgItemMessage(hTabs[1], IDC_BLTTHRESHOLD, EM_SETLIMITTEXT, 3, 0);
-		// SetInteger(hTabs[1], IDC_BLTTHRESHOLD, cfg->BltThreshold, cfgmask->BltThreshold);
+		// SetInteger(hTabs[1], IDC_BLTTHRESHOLD, cfgdata.selectedcfg->BltThreshold, cfgdata.selectedmask->BltThreshold);
 		// aspect
 		_tcscpy(buffer,_T("Default"));
 		SendDlgItemMessage(hTabs[0], IDC_ASPECT, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6414,7 +6404,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[0], IDC_ASPECT, CB_ADDSTRING, 0, (LPARAM)buffer);
 		_tcscpy(buffer,_T("5:4"));
 		SendDlgItemMessage(hTabs[0], IDC_ASPECT, CB_ADDSTRING, 0, (LPARAM)buffer);
-		SetAspectCombo(hTabs[0], IDC_ASPECT, cfg->aspect, (DWORD)cfgmask->aspect, tristate);
+		SetAspectCombo(hTabs[0], IDC_ASPECT, cfgdata.selectedcfg->aspect, (DWORD)cfgdata.selectedmask->aspect, cfgdata.tristate);
 		// texfilter
 		_tcscpy(buffer,_T("Application default"));
 		SendDlgItemMessage(hTabs[2], IDC_TEXFILTER, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6430,7 +6420,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[2], IDC_TEXFILTER, CB_ADDSTRING, 5, (LPARAM)buffer);
 		_tcscpy(buffer,_T("Bilinear, linear mipmap"));
 		SendDlgItemMessage(hTabs[2],IDC_TEXFILTER,CB_ADDSTRING,6,(LPARAM)buffer);
-		SendDlgItemMessage(hTabs[2],IDC_TEXFILTER,CB_SETCURSEL,cfg->texfilter,0);
+		SendDlgItemMessage(hTabs[2],IDC_TEXFILTER,CB_SETCURSEL,cfgdata.selectedcfg->texfilter,0);
 		// anisotropic
 		if (anisotropic < 2)
 		{
@@ -6438,7 +6428,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 			SendDlgItemMessage(hTabs[2], IDC_ANISO, CB_ADDSTRING, 0, (LPARAM)buffer);
 			SendDlgItemMessage(hTabs[2], IDC_ANISO, CB_SETCURSEL, 0, 0);
 			EnableWindow(GetDlgItem(hTabs[2], IDC_ANISO), FALSE);
-			cfg->anisotropic = 0;
+			cfgdata.selectedcfg->anisotropic = 0;
 		}
 		else
 		{
@@ -6471,11 +6461,11 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 				_tcscpy(buffer,_T("32x"));
 				SendDlgItemMessage(hTabs[2], IDC_ANISO, CB_ADDSTRING, 4, (LPARAM)buffer);
 			}
-			SendDlgItemMessage(hTabs[2], IDC_ANISO, CB_SETCURSEL, cfg->anisotropic, 0);
+			SendDlgItemMessage(hTabs[2], IDC_ANISO, CB_SETCURSEL, cfgdata.selectedcfg->anisotropic, 0);
 		}
 		// msaa
 #ifdef _DEBUG
-		if(msaa_available)
+		if(cfgdata.msaa_available)
 		{
 			_tcscpy(buffer,_T("Application default"));
 			SendDlgItemMessage(hTabs[2], IDC_MSAA, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6519,7 +6509,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 					SendDlgItemMessage(hTabs[2], IDC_MSAA, CB_ADDSTRING, 32, (LPARAM)buffer);
 				}
 			}
-			SendDlgItemMessage(hTabs[2], IDC_MSAA, CB_SETCURSEL, cfg->msaa, 0);
+			SendDlgItemMessage(hTabs[2], IDC_MSAA, CB_SETCURSEL, cfgdata.selectedcfg->msaa, 0);
 		}
 		else
 		{
@@ -6527,14 +6517,14 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 			SendDlgItemMessage(hTabs[2], IDC_MSAA, CB_ADDSTRING, 0, (LPARAM)buffer);
 			SendDlgItemMessage(hTabs[2], IDC_MSAA, CB_SETCURSEL, 0, 0);
 			EnableWindow(GetDlgItem(hTabs[2], IDC_MSAA), FALSE);
-			cfg->msaa = 0;
+			cfgdata.selectedcfg->msaa = 0;
 		}
 #else
 		_tcscpy(buffer, _T("Not yet implemented"));
 		SendDlgItemMessage(hTabs[2], IDC_MSAA, CB_ADDSTRING, 0, (LPARAM)buffer);
 		SendDlgItemMessage(hTabs[2], IDC_MSAA, CB_SETCURSEL, 0, 0);
 		EnableWindow(GetDlgItem(hTabs[2], IDC_MSAA), FALSE);
-		cfg->msaa = 0;
+		cfgdata.selectedcfg->msaa = 0;
 #endif
 		// aspect3d
 		_tcscpy(buffer,_T("Stretch to display"));
@@ -6543,13 +6533,13 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[2], IDC_ASPECT3D, CB_ADDSTRING, 1, (LPARAM)buffer);
 		_tcscpy(buffer,_T("Crop to display"));
 		SendDlgItemMessage(hTabs[2],IDC_ASPECT3D,CB_ADDSTRING,2,(LPARAM)buffer);
-		SendDlgItemMessage(hTabs[2],IDC_ASPECT3D,CB_SETCURSEL,cfg->aspect3d,0);
+		SendDlgItemMessage(hTabs[2],IDC_ASPECT3D,CB_SETCURSEL,cfgdata.selectedcfg->aspect3d,0);
 		// low color render
 		_tcscpy(buffer, _T("Use surface color depth"));
 		SendDlgItemMessage(hTabs[2], IDC_LOWCOLORRENDER, CB_ADDSTRING, 0, (LPARAM)buffer);
 		_tcscpy(buffer, _T("Use 32-bpp color depth"));
 		SendDlgItemMessage(hTabs[2], IDC_LOWCOLORRENDER, CB_ADDSTRING, 0, (LPARAM)buffer);
-		SendDlgItemMessage(hTabs[2], IDC_LOWCOLORRENDER, CB_SETCURSEL, cfg->LowColorRendering, 0);
+		SendDlgItemMessage(hTabs[2], IDC_LOWCOLORRENDER, CB_SETCURSEL, cfgdata.selectedcfg->LowColorRendering, 0);
 		// Enable dithering
 		_tcscpy(buffer, _T("Application defined, low color"));
 		SendDlgItemMessage(hTabs[2], IDC_DITHERING, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6561,7 +6551,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[2], IDC_DITHERING, CB_ADDSTRING, 0, (LPARAM)buffer);
 		_tcscpy(buffer, _T("Always enabled, all modes"));
 		SendDlgItemMessage(hTabs[2], IDC_DITHERING, CB_ADDSTRING, 0, (LPARAM)buffer);
-		SendDlgItemMessage(hTabs[2], IDC_DITHERING, CB_SETCURSEL, cfg->EnableDithering, 0);
+		SendDlgItemMessage(hTabs[2], IDC_DITHERING, CB_SETCURSEL, cfgdata.selectedcfg->EnableDithering, 0);
 		// Limit texture formats
 		_tcscpy(buffer, _T("Disabled"));
 		SendDlgItemMessage(hTabs[2], IDC_LIMITTEXFORMATS, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6569,7 +6559,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[2], IDC_LIMITTEXFORMATS, CB_ADDSTRING, 0, (LPARAM)buffer);
 		_tcscpy(buffer, _T("Enabled always"));
 		SendDlgItemMessage(hTabs[2], IDC_LIMITTEXFORMATS, CB_ADDSTRING, 0, (LPARAM)buffer);
-		SendDlgItemMessage(hTabs[2], IDC_LIMITTEXFORMATS, CB_SETCURSEL, cfg->LimitTextureFormats, 0);
+		SendDlgItemMessage(hTabs[2], IDC_LIMITTEXFORMATS, CB_SETCURSEL, cfgdata.selectedcfg->LimitTextureFormats, 0);
 		// sort modes
 		_tcscpy(buffer,_T("Use system order"));
 		SendDlgItemMessage(hTabs[0], IDC_SORTMODES, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6577,32 +6567,32 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[0], IDC_SORTMODES, CB_ADDSTRING, 1, (LPARAM)buffer);
 		_tcscpy(buffer,_T("Group by resolution"));
 		SendDlgItemMessage(hTabs[0],IDC_SORTMODES,CB_ADDSTRING,2,(LPARAM)buffer);
-		SendDlgItemMessage(hTabs[0],IDC_SORTMODES,CB_SETCURSEL,cfg->SortModes,0);
+		SendDlgItemMessage(hTabs[0],IDC_SORTMODES,CB_SETCURSEL,cfgdata.selectedcfg->SortModes,0);
 		// color depths
 		for (i = 0; i < 5; i++)
 		{
 			_tcscpy(buffer, colormodedropdown[i]);
 			SendDlgItemMessage(hTabs[0], IDC_COLORDEPTH, CB_ADDSTRING, i, (LPARAM)buffer);
 		}
-		SendDlgItemMessage(hTabs[0], IDC_COLORDEPTH, CB_SETCURSEL, cfg->AddColorDepths, 0);
+		SendDlgItemMessage(hTabs[0], IDC_COLORDEPTH, CB_SETCURSEL, cfgdata.selectedcfg->AddColorDepths, 0);
 		for (i = 0; i < 8; i++)
 		{
 			_tcscpy(buffer, extramodes[i]);
 			SendDlgItemMessage(hTabs[0], IDC_EXTRAMODES, CB_ADDSTRING, i, (LPARAM)buffer);
 		}
 		// Enable shader
-		if (cfg->colormode) SendDlgItemMessage(hTabs[1], IDC_USESHADER, BM_SETCHECK, BST_CHECKED, 0);
+		if (cfgdata.selectedcfg->colormode) SendDlgItemMessage(hTabs[1], IDC_USESHADER, BM_SETCHECK, BST_CHECKED, 0);
 		else SendDlgItemMessage(hTabs[1], IDC_USESHADER, BM_SETCHECK, BST_UNCHECKED, 0);
 		// shader path
-		SetText(hTabs[1],IDC_SHADER,cfg->shaderfile,cfgmask->shaderfile,FALSE);
+		SetText(hTabs[1],IDC_SHADER,cfgdata.selectedcfg->shaderfile,cfgdata.selectedmask->shaderfile,FALSE);
 		// texture format
 		_tcscpy(buffer,_T("Automatic"));
 		SendDlgItemMessage(hTabs[3],IDC_TEXTUREFORMAT,CB_ADDSTRING,0,(LPARAM)buffer);
-		SendDlgItemMessage(hTabs[3],IDC_TEXTUREFORMAT,CB_SETCURSEL,cfg->TextureFormat,0);
+		SendDlgItemMessage(hTabs[3],IDC_TEXTUREFORMAT,CB_SETCURSEL,cfgdata.selectedcfg->TextureFormat,0);
 		// Texture upload
 		_tcscpy(buffer,_T("Automatic"));
 		SendDlgItemMessage(hTabs[3],IDC_TEXUPLOAD,CB_ADDSTRING,0,(LPARAM)buffer);
-		SendDlgItemMessage(hTabs[3],IDC_TEXUPLOAD,CB_SETCURSEL,cfg->TexUpload,0);
+		SendDlgItemMessage(hTabs[3],IDC_TEXUPLOAD,CB_SETCURSEL,cfgdata.selectedcfg->TexUpload,0);
 		// Default window position
 		_tcscpy(buffer, _T("Centered"));
 		SendDlgItemMessage(hTabs[3], IDC_WINDOWPOS, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6612,27 +6602,27 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SendDlgItemMessage(hTabs[3], IDC_WINDOWPOS, CB_ADDSTRING, 0, (LPARAM)buffer);
 		_tcscpy(buffer, _T("Windows default"));
 		SendDlgItemMessage(hTabs[3], IDC_WINDOWPOS, CB_ADDSTRING, 0, (LPARAM)buffer);
-		SendDlgItemMessage(hTabs[3], IDC_WINDOWPOS, CB_SETCURSEL, cfg->WindowPosition, 0);
+		SendDlgItemMessage(hTabs[3], IDC_WINDOWPOS, CB_SETCURSEL, cfgdata.selectedcfg->WindowPosition, 0);
 		// Remember window position
-		if (cfg->RememberWindowPosition) SendDlgItemMessage(hTabs[3], IDC_REMEMBERWINDOWPOS, BM_SETCHECK, BST_CHECKED, 0);
+		if (cfgdata.selectedcfg->RememberWindowPosition) SendDlgItemMessage(hTabs[3], IDC_REMEMBERWINDOWPOS, BM_SETCHECK, BST_CHECKED, 0);
 		else SendDlgItemMessage(hTabs[3], IDC_REMEMBERWINDOWPOS, BM_SETCHECK, BST_UNCHECKED, 0);
 		// Remember window size
-		if (cfg->RememberWindowSize) SendDlgItemMessage(hTabs[3], IDC_REMEMBERWINDOWSIZE, BM_SETCHECK, BST_CHECKED, 0);
+		if (cfgdata.selectedcfg->RememberWindowSize) SendDlgItemMessage(hTabs[3], IDC_REMEMBERWINDOWSIZE, BM_SETCHECK, BST_CHECKED, 0);
 		else SendDlgItemMessage(hTabs[3], IDC_REMEMBERWINDOWSIZE, BM_SETCHECK, BST_UNCHECKED, 0);
 		// Remembered window position
-		SetInteger(hTabs[3], IDC_WINDOWX, cfg->WindowX, cfgmask->WindowX);
-		SetInteger(hTabs[3], IDC_WINDOWY, cfg->WindowY, cfgmask->WindowY);
+		SetInteger(hTabs[3], IDC_WINDOWX, cfgdata.selectedcfg->WindowX, cfgdata.selectedmask->WindowX);
+		SetInteger(hTabs[3], IDC_WINDOWY, cfgdata.selectedcfg->WindowY, cfgdata.selectedmask->WindowY);
 		// Remembered window size
-		SetInteger(hTabs[3], IDC_WINDOWWIDTH, cfg->WindowWidth, cfgmask->WindowWidth);
-		SetInteger(hTabs[3], IDC_WINDOWHEIGHT, cfg->WindowHeight, cfgmask->WindowHeight);
+		SetInteger(hTabs[3], IDC_WINDOWWIDTH, cfgdata.selectedcfg->WindowWidth, cfgdata.selectedmask->WindowWidth);
+		SetInteger(hTabs[3], IDC_WINDOWHEIGHT, cfgdata.selectedcfg->WindowHeight, cfgdata.selectedmask->WindowHeight);
 		// Remembered maximize state
-		if (cfg->WindowMaximized) SendDlgItemMessage(hTabs[3], IDC_WINDOWMAXIMIZED, BM_SETCHECK, BST_CHECKED, 0);
+		if (cfgdata.selectedcfg->WindowMaximized) SendDlgItemMessage(hTabs[3], IDC_WINDOWMAXIMIZED, BM_SETCHECK, BST_CHECKED, 0);
 		else SendDlgItemMessage(hTabs[3], IDC_WINDOWMAXIMIZED, BM_SETCHECK, BST_UNCHECKED, 0);
 		// No autosize
-		if (cfg->NoResizeWindow) SendDlgItemMessage(hTabs[3], IDC_NOAUTOSIZE, BM_SETCHECK, BST_CHECKED, 0);
+		if (cfgdata.selectedcfg->NoResizeWindow) SendDlgItemMessage(hTabs[3], IDC_NOAUTOSIZE, BM_SETCHECK, BST_CHECKED, 0);
 		else SendDlgItemMessage(hTabs[3], IDC_NOAUTOSIZE, BM_SETCHECK, BST_UNCHECKED, 0);
 		// Capture mouse
-		if (cfg->CaptureMouse) SendDlgItemMessage(hTabs[3], IDC_CAPTUREMOUSE, BM_SETCHECK, BST_CHECKED, 0);
+		if (cfgdata.selectedcfg->CaptureMouse) SendDlgItemMessage(hTabs[3], IDC_CAPTUREMOUSE, BM_SETCHECK, BST_CHECKED, 0);
 		else SendDlgItemMessage(hTabs[3], IDC_CAPTUREMOUSE, BM_SETCHECK, BST_UNCHECKED, 0);
 		// COM registration
 		comlevel = GetCOMLevel();
@@ -6662,7 +6652,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 			_tcscpy(buffer, _T("Per-monitor V2"));
 			SendDlgItemMessage(hTabs[0], IDC_DPISCALE, CB_ADDSTRING, 2, (LPARAM)buffer);
 		}
-		SendDlgItemMessage(hTabs[0],IDC_DPISCALE,CB_SETCURSEL,cfg->DPIScale,0);
+		SendDlgItemMessage(hTabs[0],IDC_DPISCALE,CB_SETCURSEL,cfgdata.selectedcfg->DPIScale,0);
 		// Dark mode
 		_tcscpy(buffer, _T("System default"));
 		SendDlgItemMessage(hTabs[0], IDC_DARKMODE, CB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6672,7 +6662,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 			SendDlgItemMessage(hTabs[0], IDC_DARKMODE, CB_ADDSTRING, 1, (LPARAM)buffer);
 			_tcscpy(buffer, _T("Prefer light mode"));
 			SendDlgItemMessage(hTabs[0], IDC_DARKMODE, CB_ADDSTRING, 2, (LPARAM)buffer);
-			SendDlgItemMessage(hTabs[0], IDC_DARKMODE, CB_SETCURSEL, cfg->DarkMode, 0);
+			SendDlgItemMessage(hTabs[0], IDC_DARKMODE, CB_SETCURSEL, cfgdata.selectedcfg->DarkMode, 0);
 		}
 		else
 		{
@@ -6690,7 +6680,7 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 			SendDlgItemMessage(hTabs[0], IDC_WINDOWCORNER, CB_ADDSTRING, 0, (LPARAM)buffer);
 			_tcscpy(buffer, _T("Small rounded corners"));
 			SendDlgItemMessage(hTabs[0], IDC_WINDOWCORNER, CB_ADDSTRING, 0, (LPARAM)buffer);
-			SendDlgItemMessage(hTabs[0], IDC_WINDOWCORNER, CB_SETCURSEL, cfg->WindowCorner, 0);
+			SendDlgItemMessage(hTabs[0], IDC_WINDOWCORNER, CB_SETCURSEL, cfgdata.selectedcfg->WindowCorner, 0);
 		}
 		else
 		{
@@ -6758,8 +6748,8 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		_tcscpy(buffer, _T("OpenGL 4.6"));
 		SendDlgItemMessage(hTabs[4], IDC_GLVERSION, CB_ADDSTRING, 0, (LPARAM)buffer);
 		SendDlgItemMessage(hTabs[4], IDC_GLVERSION, WM_SETTEXT, 0, (LPARAM)buffer);
-		SetGLCombo(hTabs[4], IDC_GLVERSION, &cfg->DebugMaxGLVersionMajor, &cfg->DebugMaxGLVersionMinor,
-			&cfgmask->DebugMaxGLVersionMajor, &cfgmask->DebugMaxGLVersionMinor, FALSE, hWnd);
+		SetGLCombo(hTabs[4], IDC_GLVERSION, &cfgdata.selectedcfg->DebugMaxGLVersionMajor, &cfgdata.selectedcfg->DebugMaxGLVersionMinor,
+			&cfgdata.selectedmask->DebugMaxGLVersionMajor, &cfgdata.selectedmask->DebugMaxGLVersionMinor, FALSE, hWnd);
 		// Hacks
 		_tcscpy(buffer, _T("Crop 640x480 to 640x400"));
 		SendDlgItemMessage(hTabs[5], IDC_HACKSLIST, LB_ADDSTRING, 0, (LPARAM)buffer);
@@ -6780,9 +6770,9 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		_tcscpy(buffer, _T("Force core affinity"));
 		SendDlgItemMessage(hTabs[5], IDC_HACKSLIST, LB_ADDSTRING, 0, (LPARAM)buffer);
 		// Auto expand viewport hack value
-		SetRGBHex(GetDlgItem(hTabs[5], IDC_HACKSLIST), IDC_HACKSEDIT, cfg->HackAutoExpandViewportValue, cfgmask->HackAutoExpandViewportValue);
+		SetRGBHex(GetDlgItem(hTabs[5], IDC_HACKSLIST), IDC_HACKSEDIT, cfgdata.selectedcfg->HackAutoExpandViewportValue, cfgdata.selectedmask->HackAutoExpandViewportValue);
 		// Tracing
-		SetTraceCheckboxes(hTabs[6], cfg->DebugTraceLevel, cfgmask->DebugTraceLevel, FALSE);
+		SetTraceCheckboxes(hTabs[6], cfgdata.selectedcfg->DebugTraceLevel, cfgdata.selectedmask->DebugTraceLevel, FALSE);
 #ifndef _M_X64
 		DestroyWindow(GetDlgItem(hTabs[6], IDC_TRACEX64NOTICE));
 #endif
@@ -6828,8 +6818,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 		if (hDxglcfg_winui) FreeLibrary(hDxglcfg_winui);
 		else DestroyWindow(GetDlgItem(hTabs[8], IDC_WINUIOPTIN));
 		// Add installed programs
-		current_app = 1;
-		appcount = 1;
+		cfgdata.current_app = 1;
+		cfgdata.appcount = 1;
 		regbuffersize = 1024;
 		regbuffer = (LPTSTR)malloc(regbuffersize * sizeof(TCHAR));
 		RegCreateKeyEx(HKEY_CURRENT_USER, profilespath, 0, NULL, 0, KEY_READ, NULL, &hKeyBase, NULL);
@@ -6842,13 +6832,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 		{
 			keysize2 = keysize;
 			i++;
-			appcount++;
-			if (appcount > maxapps)
+			cfgdata.appcount++;
+			if (cfgdata.appcount > cfgdata.maxapps)
 			{
-				maxapps += 128;
-				apps = (app_setting *)realloc(apps, maxapps * sizeof(app_setting));
+				cfgdata.maxapps += 128;
+				cfgdata.apps = (app_setting *)realloc(cfgdata.apps, cfgdata.maxapps * sizeof(app_setting));
 			}
-			ZeroMemory(&apps[appcount - 1], sizeof(app_setting));
+			ZeroMemory(&cfgdata.apps[cfgdata.appcount - 1], sizeof(app_setting));
 			_tcscpy(subkey, keyname);
 			if (_tcsrchr(subkey, _T('-'))) *(_tcsrchr(subkey, _T('-'))) = 0;
 			error = RegOpenKeyEx(hKeyBase, keyname, 0, KEY_READ, &hKey);
@@ -6862,26 +6852,26 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 			buffersize = regbuffersize;
 			regbuffer[0] = 0;
 			error = RegQueryValueEx(hKey, _T("InstallPath"), NULL, NULL, (LPBYTE)regbuffer, &buffersize);
-			apps[appcount - 1].regkey = (LPTSTR)malloc((_tcslen(keyname) + 1) * sizeof(TCHAR));
-			_tcscpy(apps[appcount - 1].regkey, keyname);
-			GetConfig(&apps[appcount - 1].cfg, &apps[appcount - 1].mask, keyname);
-			apps[appcount - 1].dirty = FALSE;
+			cfgdata.apps[cfgdata.appcount - 1].regkey = (LPTSTR)malloc((_tcslen(keyname) + 1) * sizeof(TCHAR));
+			_tcscpy(cfgdata.apps[cfgdata.appcount - 1].regkey, keyname);
+			GetConfig(&cfgdata.apps[cfgdata.appcount - 1].cfg, &cfgdata.apps[cfgdata.appcount - 1].mask, keyname);
+			cfgdata.apps[cfgdata.appcount - 1].dirty = FALSE;
 			if ((regbuffer[0] == 0) || error != ERROR_SUCCESS)
 			{
 				// Default icon
-				apps[appcount - 1].icon = LoadIcon(NULL, IDI_APPLICATION);
-				apps[appcount - 1].icon_shared = TRUE;
-				apps[appcount - 1].name = (TCHAR*)malloc((_tcslen(subkey) + 1) * sizeof(TCHAR));
-				_tcscpy(apps[appcount - 1].name, subkey);
+				cfgdata.apps[cfgdata.appcount - 1].icon = LoadIcon(NULL, IDI_APPLICATION);
+				cfgdata.apps[cfgdata.appcount - 1].icon_shared = TRUE;
+				cfgdata.apps[cfgdata.appcount - 1].name = (TCHAR*)malloc((_tcslen(subkey) + 1) * sizeof(TCHAR));
+				_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, subkey);
 				continue;
 			}
 			path = (LPTSTR)malloc(((_tcslen(regbuffer) + _tcslen(subkey) + 2)) * sizeof(TCHAR));
 			_tcscpy(path, regbuffer);
-			_tcscpy(apps[appcount - 1].path, path);
+			_tcscpy(cfgdata.apps[cfgdata.appcount - 1].path, path);
 			if (installpath)
 			{
-				if (!_tcsicmp(installpath, path)) apps[appcount - 1].builtin = TRUE;
-				else apps[appcount - 1].builtin = FALSE;
+				if (!_tcsicmp(installpath, path)) cfgdata.apps[cfgdata.appcount - 1].builtin = TRUE;
+				else cfgdata.apps[cfgdata.appcount - 1].builtin = FALSE;
 				free(installpath);
 				installpath = NULL;
 			}
@@ -6890,17 +6880,17 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 			if (GetFileAttributes(path) == INVALID_FILE_ATTRIBUTES)
 			{
 				// Default icon
-				apps[appcount - 1].icon = LoadIcon(NULL, IDI_APPLICATION);
-				apps[appcount - 1].icon_shared = TRUE;
-				apps[appcount - 1].name = (TCHAR*)malloc((_tcslen(subkey) + 1) * sizeof(TCHAR));
-				_tcscpy(apps[appcount - 1].name, subkey);
+				cfgdata.apps[cfgdata.appcount - 1].icon = LoadIcon(NULL, IDI_APPLICATION);
+				cfgdata.apps[cfgdata.appcount - 1].icon_shared = TRUE;
+				cfgdata.apps[cfgdata.appcount - 1].name = (TCHAR*)malloc((_tcslen(subkey) + 1) * sizeof(TCHAR));
+				_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, subkey);
 				free(path);
 				continue;
 			}
 			// Get exe attributes
 			error = (LONG)SHGetFileInfo(path, 0, &fileinfo, sizeof(SHFILEINFO), SHGFI_ICON | SHGFI_SMALLICON | SHGFI_ADDOVERLAYS);
-			apps[appcount - 1].icon = fileinfo.hIcon;
-			apps[appcount - 1].icon_shared = FALSE;
+			cfgdata.apps[cfgdata.appcount - 1].icon = fileinfo.hIcon;
+			cfgdata.apps[cfgdata.appcount - 1].icon_shared = FALSE;
 			verinfosize = GetFileVersionInfoSize(path, NULL);
 			verinfo = malloc(verinfosize);
 			hasname = FALSE;
@@ -6913,8 +6903,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 					if (VerQueryValue(verinfo, verpath, (LPVOID*)&outbuffer, &outlen))
 					{
 						hasname = TRUE;
-						apps[appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
-						_tcscpy(apps[appcount - 1].name, outbuffer);
+						cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
+						_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, outbuffer);
 					}
 					else
 					{
@@ -6922,8 +6912,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 						if (VerQueryValue(verinfo, verpath, (LPVOID*)&outbuffer, &outlen))
 						{
 							hasname = TRUE;
-							apps[appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
-							_tcscpy(apps[appcount - 1].name, outbuffer);
+							cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
+							_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, outbuffer);
 						}
 						else
 						{
@@ -6931,8 +6921,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 							if (VerQueryValue(verinfo, verpath, (LPVOID*)&outbuffer, &outlen))
 							{
 								hasname = TRUE;
-								apps[appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
-								_tcscpy(apps[appcount - 1].name, outbuffer);
+								cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
+								_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, outbuffer);
 							}
 						}
 					}
@@ -6941,8 +6931,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 			free(path);
 			if (!hasname)
 			{
-				apps[appcount - 1].name = (LPTSTR)malloc((_tcslen(subkey) + 1) * sizeof(TCHAR));
-				_tcscpy(apps[appcount - 1].name, subkey);
+				cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(subkey) + 1) * sizeof(TCHAR));
+				_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, subkey);
 			}
 			free(verinfo);
 			RegCloseKey(hKey);
@@ -6950,13 +6940,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 		RegCloseKey(hKeyBase);
 		free(keyname);
 		free(regbuffer);
-		for(i = 0; i < appcount; i++)
+		for(i = 0; i < cfgdata.appcount; i++)
 		{
-			SendDlgItemMessage(hWnd,IDC_APPS,CB_ADDSTRING,0,(LPARAM)apps[i].name);
+			SendDlgItemMessage(hWnd,IDC_APPS,CB_ADDSTRING,0,(LPARAM)cfgdata.apps[i].name);
 		}
-		current_app = 0;
-		if (startup_app > appcount) startup_app = 0;
-		SendDlgItemMessage(hWnd,IDC_APPS,CB_SETCURSEL,startup_app,0);
+		cfgdata.current_app = 0;
+		if (cfgdata.startup_app > cfgdata.appcount) cfgdata.startup_app = 0;
+		SendDlgItemMessage(hWnd,IDC_APPS,CB_SETCURSEL, cfgdata.startup_app,0);
 		cursel = MAKEWPARAM(IDC_APPS, CBN_SELCHANGE);
 		SendMessage(hWnd, WM_COMMAND, cursel, (LPARAM)GetDlgItem(hWnd, IDC_APPS));
 		GetWindowRect(GetDlgItem(hWnd, IDC_APPS), &r);
@@ -7169,11 +7159,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 				}
 			}
 			DrawIconEx(drawitem->hDC, drawitem->rcItem.left + 2, drawitem->rcItem.top,
-				apps[drawitem->itemID].icon, _GetSystemMetricsForDpi(SM_CXSMICON, windowdpi),
+				cfgdata.apps[drawitem->itemID].icon, _GetSystemMetricsForDpi(SM_CXSMICON, windowdpi),
 				_GetSystemMetricsForDpi(SM_CYSMICON, windowdpi), 0, NULL, DI_NORMAL);
 			drawitem->rcItem.left += _GetSystemMetricsForDpi(SM_CXSMICON, windowdpi) + 5;
-			DrawText(drawitem->hDC,apps[drawitem->itemID].name,
-				(int)_tcslen(apps[drawitem->itemID].name),&drawitem->rcItem,
+			DrawText(drawitem->hDC,cfgdata.apps[drawitem->itemID].name,
+				(int)_tcslen(cfgdata.apps[drawitem->itemID].name),&drawitem->rcItem,
 				DT_LEFT|DT_SINGLELINE|DT_VCENTER);
 			drawitem->rcItem.left -= _GetSystemMetricsForDpi(SM_CXSMICON, windowdpi) + 5;
 			if (drawitem->itemState & ODS_FOCUS) DrawFocusRect(drawitem->hDC, &drawitem->rcItem);
@@ -7209,7 +7199,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 			return TRUE;
 		case IDC_APPLY:
 			SaveChanges(hWnd);
-			if(modelistdirty) ResetModeList(hTabs[7]);
+			if(cfgdata.modelistdirty) ResetModeList(hTabs[7]);
 			GetCurrentConfig(&currcfg, FALSE);
 			if (currcfg.DPIScale != lastdpi)
 			{
@@ -7227,11 +7217,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 			if(HIWORD(wParam) == CBN_SELCHANGE)
 			{
 				cursel = (DWORD)SendDlgItemMessage(hWnd,IDC_APPS,CB_GETCURSEL,0,0);
-				if(cursel == current_app) break;
-				current_app = cursel;
-				cfg = &apps[current_app].cfg;
-				cfgmask = &apps[current_app].mask;
-				dirty = &apps[current_app].dirty;
+				if(cursel == cfgdata.current_app) break;
+				cfgdata.current_app = cursel;
+				cfgdata.selectedcfg = &cfgdata.apps[cfgdata.current_app].cfg;
+				cfgdata.selectedmask = &cfgdata.apps[cfgdata.current_app].mask;
+				cfgdata.dirty = &cfgdata.apps[cfgdata.current_app].dirty;
 				RefreshControls(hWnd);
 			}
 			break;
@@ -7251,11 +7241,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 		case IDC_REMOVE:
 			if(MessageBox(hWnd,_T("Do you want to delete the selected application profile and remove DXGL from its installation folder(s)?"),
 				_T("Confirmation"),MB_YESNO|MB_ICONQUESTION) != IDYES) return FALSE;
-			regpath = (LPTSTR)malloc((_tcslen(apps[current_app].regkey) + 24)*sizeof(TCHAR));
+			regpath = (LPTSTR)malloc((_tcslen(cfgdata.apps[cfgdata.current_app].regkey) + 24)*sizeof(TCHAR));
 			_tcscpy(regpath, profilespath2);
-			_tcscat(regpath, apps[current_app].regkey);
-			regkey = (LPTSTR)malloc((_tcslen(apps[current_app].regkey) + 1) * sizeof(TCHAR));
-			_tcscpy(regkey, apps[current_app].regkey);
+			_tcscat(regpath, cfgdata.apps[cfgdata.current_app].regkey);
+			regkey = (LPTSTR)malloc((_tcslen(cfgdata.apps[cfgdata.current_app].regkey) + 1) * sizeof(TCHAR));
+			_tcscpy(regkey, cfgdata.apps[cfgdata.current_app].regkey);
 			RegOpenKeyEx(HKEY_CURRENT_USER,regpath,0,KEY_READ,&hKey);
 			RegQueryValueEx(hKey,_T("InstallPath"),NULL,NULL,NULL,&buffersize);
 			regbuffer = (LPTSTR)malloc(buffersize);
@@ -7275,24 +7265,24 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA")
 			if(!failed)
 			{
 				RegDeleteKey(HKEY_CURRENT_USER,regpath);
-				if(!apps[current_app].icon_shared) DeleteObject(apps[current_app].icon);
-				if(apps[current_app].name) free(apps[current_app].name);
-				if(apps[current_app].regkey) free(apps[current_app].regkey);
-				for(i = current_app; i < appcount; i++)
+				if(!cfgdata.apps[cfgdata.current_app].icon_shared) DeleteObject(cfgdata.apps[cfgdata.current_app].icon);
+				if(cfgdata.apps[cfgdata.current_app].name) free(cfgdata.apps[cfgdata.current_app].name);
+				if(cfgdata.apps[cfgdata.current_app].regkey) free(cfgdata.apps[cfgdata.current_app].regkey);
+				for(i = cfgdata.current_app; i < cfgdata.appcount; i++)
 				{
-					apps[i] = apps[i+1];
+					cfgdata.apps[i] = cfgdata.apps[i+1];
 				}
-				appcount--;
+				cfgdata.appcount--;
 			}
 			SendDlgItemMessage(hWnd, IDC_APPS, CB_SETCURSEL, 0, 0);
-			SendDlgItemMessage(hWnd,IDC_APPS,CB_DELETESTRING,current_app,0);
+			SendDlgItemMessage(hWnd,IDC_APPS,CB_DELETESTRING,cfgdata.current_app,0);
 			SendMessage(hWnd, WM_COMMAND, IDC_APPS + 0x10000, 0);
 			break;
 		case IDC_RESTOREDEFAULTS:
-			GetDefaultConfig(&apps[current_app].cfg);
-			if(current_app) ZeroMemory(&apps[current_app].mask, sizeof(DXGLCFG));
+			GetDefaultConfig(&cfgdata.apps[cfgdata.current_app].cfg);
+			if(cfgdata.current_app) ZeroMemory(&cfgdata.apps[cfgdata.current_app].mask, sizeof(DXGLCFG));
 			EnableWindow(GetDlgItem(hDialog, IDC_APPLY), TRUE);
-			*dirty = TRUE;
+			*cfgdata.dirty = TRUE;
 			RefreshControls(hWnd);
 			break;
 		}
@@ -7610,7 +7600,7 @@ int StartDXGLCFGWinUI()
 	if (hDxglcfg_winui)
 	{
 		_RunDXGLConfigWinUI = (int(WINAPI*)(void*, unsigned int, DWORD))GetProcAddress(hDxglcfg_winui, "RunDXGLConfigWinUI");
-		if (_RunDXGLConfigWinUI) error = _RunDXGLConfigWinUI(RunDXGLTest, tabopen, startup_app);
+		if (_RunDXGLConfigWinUI) error = _RunDXGLConfigWinUI(RunDXGLTest, tabopen, cfgdata.startup_app);
 		FreeLibrary(hDxglcfg_winui);
 		return error;
 	}
@@ -7637,7 +7627,7 @@ void RestartDXGLCfg()
 	_itot(tabopen, number, 10);
 	_tcscat(params, number);
 	_tcscat(params, _T(" app "));
-	_itot(current_app, number, 10);
+	_itot(cfgdata.current_app, number, 10);
 	_tcscat(params, number);
 	ZeroMemory(&si, sizeof(STARTUPINFO));
 	si.cb = sizeof(STARTUPINFO);
@@ -7659,7 +7649,7 @@ void LoadParams(LPTSTR cmdline)
 	int i;
 	size_t length;
 	tabopen = 0;
-	startup_app = 0;
+	cfgdata.startup_app = 0;
 	cmdptr = cmdline;
 	while (*cmdptr != 0)
 	{
@@ -7694,7 +7684,7 @@ void LoadParams(LPTSTR cmdline)
 			_tcsncpy(number, cmdptr, i);
 			number[i] = 0;
 			cmdptr = cmdptr2;
-			startup_app = _ttoi(number);
+			cfgdata.startup_app = _ttoi(number);
 		}
 		cmdptr++;
 	}
@@ -7715,6 +7705,7 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCm
 	TCHAR *cmdline;
 	TCHAR *params;
 	HRESULT error;
+	ZeroMemory(&cfgdata, sizeof(CFGDATA));
 	error = OleInitialize(NULL);
 	if (FAILED(error))
 	{
@@ -7812,14 +7803,14 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCm
 	if(!result) result = DialogBox(hInstance,MAKEINTRESOURCE(IDD_DXGLCFG),0,(DLGPROC)DXGLCfgCallback);
 	if (hMutex) ReleaseMutex(hMutex);
 	if (hMutex) CloseHandle(hMutex);
-	if (apps)
+	if (cfgdata.apps)
 	{
-		for (i = 0; i < appcount; i++)
+		for (i = 0; i < cfgdata.appcount; i++)
 		{
-			if (apps[i].name) free(apps[i].name);
-			if(apps[i].regkey) free(apps[i].regkey);
+			if (cfgdata.apps[i].name) free(cfgdata.apps[i].name);
+			if(cfgdata.apps[i].regkey) free(cfgdata.apps[i].regkey);
 		}
-		free(apps);
+		free(cfgdata.apps);
 	}
 	if (comctl32) FreeLibrary(comctl32);
 	if (msimg32) FreeLibrary(msimg32);

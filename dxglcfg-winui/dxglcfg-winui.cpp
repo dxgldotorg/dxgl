@@ -1,5 +1,5 @@
 // DXGL
-// Copyright (C) 2026 William Feely
+// Copyright (C) 2026-2027 William Feely
 
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public
@@ -50,6 +50,7 @@ int WINAPI RunDXGLConfigWinUI(void *rundxgltest, unsigned int tab, DWORD app)
 	if (FAILED(error)) return 0;
 	/*winrt::init_apartment(winrt::apartment_type::single_threaded);
 	Application::Start([](auto&&) {make<DXGLCFGApp>(); });*/
+	_RunDXGLTest = (void(*)(int, int, int, int, int, int, int, int, int, double, bool, bool, BOOL, BOOL, HWND)) rundxgltest;
 	result = wWinMain(0, 0, 0, 0);
 	MddBootstrapShutdown();
 	if (result) return 0;
