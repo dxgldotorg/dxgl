@@ -34,7 +34,7 @@
 				Name="VCCustomBuildTool"/>
 			<Tool
 				Name="VCLinkerTool"
-				AdditionalDependencies="&quot;$(OutDir)\libMinHook.x86.lib&quot; &quot;$(OutDir)\cfgmgr.lib&quot; glu32.lib opengl32.lib winmm.lib"
+				AdditionalDependencies="&quot;$(OutDir)\libMinHook.x86.lib&quot; &quot;$(OutDir)\cfgmgr.lib&quot; glu32.lib opengl32.lib winmm.lib version.lib"
 				LinkIncremental="2"
 				ModuleDefinitionFile="$(SolutionDir)..\ddraw\ddraw.def"
 				GenerateDebugInformation="TRUE"
@@ -86,7 +86,7 @@
 				Name="VCCustomBuildTool"/>
 			<Tool
 				Name="VCLinkerTool"
-				AdditionalDependencies="&quot;$(OutDir)\libMinHook.x86.lib&quot; &quot;$(OutDir)\cfgmgr.lib&quot; glu32.lib opengl32.lib winmm.lib"
+				AdditionalDependencies="&quot;$(OutDir)\libMinHook.x86.lib&quot; &quot;$(OutDir)\cfgmgr.lib&quot; glu32.lib opengl32.lib winmm.lib version.lib"
 				LinkIncremental="1"
 				ModuleDefinitionFile="$(SolutionDir)..\ddraw\ddraw.def"
 				GenerateDebugInformation="TRUE"
@@ -143,7 +143,7 @@
 				Name="VCCustomBuildTool"/>
 			<Tool
 				Name="VCLinkerTool"
-				AdditionalDependencies="&quot;$(OutDir)\libMinHook.x86.lib&quot; &quot;$(OutDir)\cfgmgr.lib&quot; glu32.lib opengl32.lib winmm.lib"
+				AdditionalDependencies="&quot;$(OutDir)\libMinHook.x86.lib&quot; &quot;$(OutDir)\cfgmgr.lib&quot; glu32.lib opengl32.lib winmm.lib version.lib"
 				OutputFile="$(OutDir)\$(ProjectName)_nodxgl.dll"
 				LinkIncremental="2"
 				ModuleDefinitionFile="$(SolutionDir)..\ddraw\ddraw.def"

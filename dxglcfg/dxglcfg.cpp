@@ -106,7 +106,6 @@ HWND hDialog = NULL;
 static BOOL EditInterlock = FALSE;
 static DWORD hackstabitem = 0xFFFFFFFF;
 static BOOL createdialoglock = FALSE;
-static int corecount;
 #ifdef _M_X64
 static const TCHAR installdir[] = _T("InstallDir_x64");
 static const TCHAR regglobal[] = _T("Global_x64");
@@ -4450,7 +4449,7 @@ void DrawHacksItemText(HDC hdc, RECT *r, int item)
 		if (!cfgdata.selectedmask->HackAffinityMask) str = strdefault;
 		else
 		{
-			coremask = getcoremask(corecount);
+			coremask = getcoremask(cfgdata.corecount);
 			if (((cfgdata.selectedcfg->HackAffinityMask & coremask) == coremask) || !cfgdata.selectedcfg->HackAffinityMask)
 				str = _T("All cores");
 			else if (popcount(cfgdata.selectedcfg->HackAffinityMask & coremask) == 1)
@@ -4715,18 +4714,18 @@ LRESULT CALLBACK AffinityDlgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM 
 		GetWindowRect(GetDlgItem(hWnd, IDC_CPU0), &r1);
 		GetWindowRect(GetDlgItem(hWnd, IDC_CPU8), &r2);
 		checkspacing = r2.top - r1.top;
-		if (corecount < 1) corecount = 1;
-		if (corecount > 64) corecount = 64;
-		if (corecount < 64)
+		if (cfgdata.corecount < 1) cfgdata.corecount = 1;
+		if (cfgdata.corecount > 64) cfgdata.corecount = 64;
+		if (cfgdata.corecount < 64)
 		{
-			for (i = 63; i >= corecount; i--)
+			for (i = 63; i >= cfgdata.corecount; i--)
 				DestroyWindow(GetDlgItem(hWnd, IDC_CPU0 + i));
 		}
 		// FIXME:  Add P/E cores
 		DestroyWindow(GetDlgItem(hWnd, IDC_ALLPCORES));
 		DestroyWindow(GetDlgItem(hWnd, IDC_ALLECORES));
 		DestroyWindow(GetDlgItem(hWnd, IDC_SINGLEECORE));
-		resizecount = 8 - (((corecount-1) / 8) + 1);
+		resizecount = 8 - (((cfgdata.corecount-1) / 8) + 1);
 		if (resizecount)
 		{
 			checkspacing *= resizecount;
@@ -4755,7 +4754,7 @@ LRESULT CALLBACK AffinityDlgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM 
 			SetWindowLongPtr(hWnd, GWLP_USERDATA, lParam);
 			coremask = *(ULONGLONG*)lParam;
 			if (!coremask) coremask = (ULONGLONG)0xFFFFFFFFFFFFFFFFi64;
-			for (i = 0; i < corecount; i++)
+			for (i = 0; i < cfgdata.corecount; i++)
 			{
 				if (coremask & 1) SendDlgItemMessage(hWnd, IDC_CPU0 + i, BM_SETCHECK, BST_CHECKED, 0);
 				else SendDlgItemMessage(hWnd, IDC_CPU0 + i, BM_SETCHECK, BST_UNCHECKED, 0);
@@ -4852,7 +4851,7 @@ LRESULT CALLBACK AffinityDlgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM 
 		case IDC_SINGLECORE:
 			coremask = 1;
 			*(ULONGLONG*)GetWindowLongPtr(hWnd, GWLP_USERDATA) = coremask;
-			for (i = 0; i < corecount; i++)
+			for (i = 0; i < cfgdata.corecount; i++)
 			{
 				if (coremask & 1) SendDlgItemMessage(hWnd, IDC_CPU0 + i, BM_SETCHECK, BST_CHECKED, 0);
 				else SendDlgItemMessage(hWnd, IDC_CPU0 + i, BM_SETCHECK, BST_UNCHECKED, 0);
@@ -4862,7 +4861,7 @@ LRESULT CALLBACK AffinityDlgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM 
 		case IDC_ALLCORES:
 			coremask = 0;
 			*(ULONGLONG*)GetWindowLongPtr(hWnd, GWLP_USERDATA) = coremask;
-			for (i = 0; i < corecount; i++)
+			for (i = 0; i < cfgdata.corecount; i++)
 				SendDlgItemMessage(hWnd, IDC_CPU0 + i, BM_SETCHECK, BST_CHECKED, 0);
 			return TRUE;
 		default:
@@ -4871,13 +4870,13 @@ LRESULT CALLBACK AffinityDlgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM 
 				coremask = *(ULONGLONG*)GetWindowLongPtr(hWnd, GWLP_USERDATA);
 				if (!coremask)
 				{
-					if(corecount < 64) coremask = ((1i64 << corecount) - 1);
+					if(cfgdata.corecount < 64) coremask = ((1i64 << cfgdata.corecount) - 1);
 					else coremask = (ULONGLONG)0xFFFFFFFFFFFFFFFFi64;
 				}
 				checkstate = SendDlgItemMessage(hWnd, LOWORD(wParam), BM_GETCHECK, 0, 0);
 				if (checkstate) coremask |= 1i64 << (LOWORD(wParam) - IDC_CPU0);
 				else coremask &= ~(1i64 << (LOWORD(wParam) - IDC_CPU0));
-				if(corecount < 64) coremaskcmp = ((1i64 << corecount) - 1);
+				if(cfgdata.corecount < 64) coremaskcmp = ((1i64 << cfgdata.corecount) - 1);
 				else coremaskcmp = (ULONGLONG)0xFFFFFFFFFFFFFFFFi64;
 				if (coremask == coremaskcmp) coremask = 0;
 				*(ULONGLONG*)GetWindowLongPtr(hWnd, GWLP_USERDATA) = coremask;
@@ -5983,28 +5982,17 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 	int msaamodes[32];
 	int pf;
 	int i;
-	HKEY hKeyBase;
 	HKEY hKey;
-	DWORD keysize,keysize2;
+	DWORD keysize;
 	DEVMODE mode;
-	LPTSTR keyname;
 	LPTSTR regbuffer;
-	DWORD regbuffersize;
 	DWORD buffersize;
 	LONG error;
 	TCHAR buffer[64];
-	TCHAR subkey[MAX_PATH];
 	LPTSTR path = NULL;
-	SHFILEINFO fileinfo;
-	DWORD verinfosize;
-	LPTSTR outbuffer;
 	UINT outlen;
-	TCHAR verpath[64];
-	WORD translation[2];
 	DWORD cursel;
 	DRAWITEMSTRUCT* drawitem;
-	BOOL hasname;
-	void *verinfo;
 	COLORREF OldTextColor,OldBackColor;
 	HANDLE token = NULL;
 	HWND hGLWnd;
@@ -6013,7 +6001,6 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 	LPTSTR regpath;
 	LPTSTR regkey;
 	BOOL failed;
-	LPTSTR installpath;
 	RECT r, r2;
 	NMHDR *nm;
 	int newtab;
@@ -6022,7 +6009,6 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 	HWND hProgressWnd;
 	WNDCLASSEX wndclass;
 	HWND hTempWnd;
-	SYSTEM_INFO sysinfo;
 	MINMAXINFO *minmax;
 	HDROP hDrop;
 	HMODULE hDxglcfg_winui;
@@ -6052,26 +6038,9 @@ LRESULT CALLBACK DXGLCfgCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lPar
 		SetWindowPos(hWnd, HWND_TOP,r.left,r.top,0,0, SWP_NOSIZE);
 		DestroyWindow(hTempWnd);
 		UnregisterClass(_T("DXGLConfigDlgPosition"), GetModuleHandle(NULL));
-		cfgdata.tristate = FALSE;
-		cfgdata.maxapps = 128;
-		cfgdata.apps = (app_setting *)malloc(cfgdata.maxapps*sizeof(app_setting));
-		cfgdata.apps[0].name = (TCHAR*)malloc(7 * sizeof(TCHAR));
-		_tcscpy(cfgdata.apps[0].name,_T("Global"));
-		cfgdata.apps[0].regkey = (TCHAR*)malloc((_tcslen(regglobal)+1) * sizeof(TCHAR));
-		_tcscpy(cfgdata.apps[0].regkey,regglobal);
-		GetGlobalConfigWithMask(&cfgdata.apps[0].cfg, &cfgdata.apps[0].mask, FALSE);
-		cfgdata.selectedcfg = &cfgdata.apps[0].cfg;
-		cfgdata.selectedmask = &cfgdata.apps[0].mask;
-		cfgdata.dirty = &cfgdata.apps[0].dirty;
-		cfgdata.apps[0].dirty = FALSE;
-		cfgdata.apps[0].icon = LoadIcon(GetModuleHandle(NULL),MAKEINTRESOURCE(IDI_STAR));
-		cfgdata.apps[0].icon_shared = TRUE;
-		cfgdata.apps[0].path[0] = 0;
-		SetClassLongPtr(hWnd,GCLP_HICON,(LONG)LoadIcon(hinstance,(LPCTSTR)IDI_DXGL));
-		SetClassLongPtr(hWnd,GCLP_HICONSM,(LONG)LoadIcon(hinstance,(LPCTSTR)IDI_DXGLSM));
-		// Get core count
-		GetSystemInfo(&sysinfo);
-		corecount = sysinfo.dwNumberOfProcessors;
+		SetClassLongPtr(hWnd, GCLP_HICON, (LONG)LoadIcon(hinstance, (LPCTSTR)IDI_DXGL));
+		SetClassLongPtr(hWnd, GCLP_HICONSM, (LONG)LoadIcon(hinstance, (LPCTSTR)IDI_DXGLSM));
+		EnumerateAppConfigs(&cfgdata);
 		// create temporary gl context to get AA and AF settings.
 		mode.dmSize = sizeof(DEVMODE);
 		EnumDisplaySettings(NULL,ENUM_CURRENT_SETTINGS,&mode);
@@ -6796,150 +6765,9 @@ You should have received a copy of the GNU Lesser General Public\r\n\
 License along with this library; if not, write to the Free Software\r\n\
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA"));
 		SendDlgItemMessage(hTabs[8], IDC_ABOUTTEXT, WM_SETTEXT, 0, (LPARAM)abouttext);
-		// Check install path
-		installpath = NULL;
-		error = RegOpenKeyEx(HKEY_LOCAL_MACHINE, _T("Software\\DXGL"), 0, KEY_READ, &hKey);
-		if (error == ERROR_SUCCESS)
-		{
-			if (RegQueryValueEx(hKey, installdir, NULL, NULL, NULL, &keysize) == ERROR_SUCCESS)
-			{
-				installpath = (LPTSTR)malloc(keysize);
-				error = RegQueryValueEx(hKey, installdir, NULL, NULL, (LPBYTE)installpath, &keysize);
-				if (error != ERROR_SUCCESS)
-				{
-					free(installpath);
-					installpath = NULL;
-				}
-			}
-			RegCloseKey(hKey);
-		}
-		hKey = NULL;
 		hDxglcfg_winui = LoadLibrary(_T("dxglcfg-winui.dll"));
 		if (hDxglcfg_winui) FreeLibrary(hDxglcfg_winui);
 		else DestroyWindow(GetDlgItem(hTabs[8], IDC_WINUIOPTIN));
-		// Add installed programs
-		cfgdata.current_app = 1;
-		cfgdata.appcount = 1;
-		regbuffersize = 1024;
-		regbuffer = (LPTSTR)malloc(regbuffersize * sizeof(TCHAR));
-		RegCreateKeyEx(HKEY_CURRENT_USER, profilespath, 0, NULL, 0, KEY_READ, NULL, &hKeyBase, NULL);
-		RegQueryInfoKey(hKeyBase, NULL, NULL, NULL, NULL, &keysize, NULL, NULL, NULL, NULL, NULL, NULL);
-		keysize++;
-		keyname = (LPTSTR)malloc(keysize * sizeof(TCHAR));
-		keysize2 = keysize;
-		i = 0;
-		while (RegEnumKeyEx(hKeyBase, i, keyname, &keysize2, NULL, NULL, NULL, NULL) == ERROR_SUCCESS)
-		{
-			keysize2 = keysize;
-			i++;
-			cfgdata.appcount++;
-			if (cfgdata.appcount > cfgdata.maxapps)
-			{
-				cfgdata.maxapps += 128;
-				cfgdata.apps = (app_setting *)realloc(cfgdata.apps, cfgdata.maxapps * sizeof(app_setting));
-			}
-			ZeroMemory(&cfgdata.apps[cfgdata.appcount - 1], sizeof(app_setting));
-			_tcscpy(subkey, keyname);
-			if (_tcsrchr(subkey, _T('-'))) *(_tcsrchr(subkey, _T('-'))) = 0;
-			error = RegOpenKeyEx(hKeyBase, keyname, 0, KEY_READ, &hKey);
-			buffersize = regbuffersize;
-			RegQueryValueEx(hKey, _T("InstallPath"), NULL, NULL, NULL, &buffersize);
-			if (buffersize > regbuffersize)
-			{
-				regbuffersize = buffersize;
-				regbuffer = (LPTSTR)realloc(regbuffer, regbuffersize);
-			}
-			buffersize = regbuffersize;
-			regbuffer[0] = 0;
-			error = RegQueryValueEx(hKey, _T("InstallPath"), NULL, NULL, (LPBYTE)regbuffer, &buffersize);
-			cfgdata.apps[cfgdata.appcount - 1].regkey = (LPTSTR)malloc((_tcslen(keyname) + 1) * sizeof(TCHAR));
-			_tcscpy(cfgdata.apps[cfgdata.appcount - 1].regkey, keyname);
-			GetConfig(&cfgdata.apps[cfgdata.appcount - 1].cfg, &cfgdata.apps[cfgdata.appcount - 1].mask, keyname);
-			cfgdata.apps[cfgdata.appcount - 1].dirty = FALSE;
-			if ((regbuffer[0] == 0) || error != ERROR_SUCCESS)
-			{
-				// Default icon
-				cfgdata.apps[cfgdata.appcount - 1].icon = LoadIcon(NULL, IDI_APPLICATION);
-				cfgdata.apps[cfgdata.appcount - 1].icon_shared = TRUE;
-				cfgdata.apps[cfgdata.appcount - 1].name = (TCHAR*)malloc((_tcslen(subkey) + 1) * sizeof(TCHAR));
-				_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, subkey);
-				continue;
-			}
-			path = (LPTSTR)malloc(((_tcslen(regbuffer) + _tcslen(subkey) + 2)) * sizeof(TCHAR));
-			_tcscpy(path, regbuffer);
-			_tcscpy(cfgdata.apps[cfgdata.appcount - 1].path, path);
-			if (installpath)
-			{
-				if (!_tcsicmp(installpath, path)) cfgdata.apps[cfgdata.appcount - 1].builtin = TRUE;
-				else cfgdata.apps[cfgdata.appcount - 1].builtin = FALSE;
-				free(installpath);
-				installpath = NULL;
-			}
-			_tcscat(path, _T("\\"));
-			_tcscat(path, subkey);
-			if (GetFileAttributes(path) == INVALID_FILE_ATTRIBUTES)
-			{
-				// Default icon
-				cfgdata.apps[cfgdata.appcount - 1].icon = LoadIcon(NULL, IDI_APPLICATION);
-				cfgdata.apps[cfgdata.appcount - 1].icon_shared = TRUE;
-				cfgdata.apps[cfgdata.appcount - 1].name = (TCHAR*)malloc((_tcslen(subkey) + 1) * sizeof(TCHAR));
-				_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, subkey);
-				free(path);
-				continue;
-			}
-			// Get exe attributes
-			error = (LONG)SHGetFileInfo(path, 0, &fileinfo, sizeof(SHFILEINFO), SHGFI_ICON | SHGFI_SMALLICON | SHGFI_ADDOVERLAYS);
-			cfgdata.apps[cfgdata.appcount - 1].icon = fileinfo.hIcon;
-			cfgdata.apps[cfgdata.appcount - 1].icon_shared = FALSE;
-			verinfosize = GetFileVersionInfoSize(path, NULL);
-			verinfo = malloc(verinfosize);
-			hasname = FALSE;
-			if (GetFileVersionInfo(path, 0, verinfosize, verinfo))
-			{
-				if (VerQueryValue(verinfo, _T("\\VarFileInfo\\Translation"), (LPVOID*)&outbuffer, &outlen))
-				{
-					memcpy(translation, outbuffer, 4);
-					_sntprintf(verpath, 64, _T("\\StringFileInfo\\%04x%04x\\FileDescription"), translation[0], translation[1]);
-					if (VerQueryValue(verinfo, verpath, (LPVOID*)&outbuffer, &outlen))
-					{
-						hasname = TRUE;
-						cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
-						_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, outbuffer);
-					}
-					else
-					{
-						_sntprintf(verpath, 64, _T("\\StringFileInfo\\%04x%04x\\ProductName"), ((WORD*)outbuffer)[0], ((WORD*)outbuffer)[1]);
-						if (VerQueryValue(verinfo, verpath, (LPVOID*)&outbuffer, &outlen))
-						{
-							hasname = TRUE;
-							cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
-							_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, outbuffer);
-						}
-						else
-						{
-							_sntprintf(verpath, 64, _T("\\StringFileInfo\\%04x%04x\\InternalName"), ((WORD*)outbuffer)[0], ((WORD*)outbuffer)[1]);
-							if (VerQueryValue(verinfo, verpath, (LPVOID*)&outbuffer, &outlen))
-							{
-								hasname = TRUE;
-								cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
-								_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, outbuffer);
-							}
-						}
-					}
-				}
-			}
-			free(path);
-			if (!hasname)
-			{
-				cfgdata.apps[cfgdata.appcount - 1].name = (LPTSTR)malloc((_tcslen(subkey) + 1) * sizeof(TCHAR));
-				_tcscpy(cfgdata.apps[cfgdata.appcount - 1].name, subkey);
-			}
-			free(verinfo);
-			RegCloseKey(hKey);
-		}
-		RegCloseKey(hKeyBase);
-		free(keyname);
-		free(regbuffer);
 		for(i = 0; i < cfgdata.appcount; i++)
 		{
 			SendDlgItemMessage(hWnd,IDC_APPS,CB_ADDSTRING,0,(LPARAM)cfgdata.apps[i].name);

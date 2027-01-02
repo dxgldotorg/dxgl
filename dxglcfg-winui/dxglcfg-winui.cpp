@@ -32,6 +32,7 @@ using namespace winrt::Microsoft::UI::Xaml::Markup;
 using namespace winrt::Windows::UI::Xaml::Interop;
 
 DXGLCFG currcfg;
+CFGDATA cfgdata;
 
 void (*_RunDXGLTest)(int testnum, int width, int height, int bpp, int refresh, int backbuffers, int apiver,
 	int filter, int msaa, double fps, bool fullscreen, bool resizable, BOOL is3d, BOOL softd3d, HWND parent) = NULL;

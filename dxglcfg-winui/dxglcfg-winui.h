@@ -34,6 +34,7 @@ const TCHAR dxglcfgname[] = _T("DXGL Config");
 #endif
 
 extern DXGLCFG currcfg;
+extern CFGDATA cfgdata;
 
 extern HMODULE hDxglcfg;  // HMODULE for parent EXE to extract resources from
 

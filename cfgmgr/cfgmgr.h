@@ -167,6 +167,7 @@ typedef struct
 	BOOL modelistdirty;
 	BOOL *dirty;
 	BOOL msaa_available;
+	int corecount;
 } CFGDATA;
 
 typedef struct
@@ -222,6 +223,10 @@ void SaveWindowSettings(const DXGLCFG *cfg);
 BOOL CheckProfileExists(LPTSTR path);
 LPTSTR MakeNewConfig(LPTSTR path);
 void GetDefaultConfig(DXGLCFG *cfg);
+
+
+void EnumerateAppConfigs(CFGDATA *cfgdata);
+
 
 #ifdef __cplusplus
 }

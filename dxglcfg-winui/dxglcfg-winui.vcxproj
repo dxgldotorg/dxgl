@@ -106,11 +106,11 @@
     </ClCompile>
     <Link>
       <ModuleDefinitionFile Condition="'$(Configuration)|$(Platform)'=='Debug VS2026|Win32'">dxgl-winui.def</ModuleDefinitionFile>
-      <AdditionalDependencies Condition="'$(Configuration)|$(Platform)'=='Debug VS2026|Win32'">RuntimeObject.lib;User32.lib;Gdi32.lib;Shell32.lib;$(OutDir)cfgmgr.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(Configuration)|$(Platform)'=='Debug VS2026|Win32'">RuntimeObject.lib;User32.lib;Gdi32.lib;Shell32.lib;Version.lib;$(OutDir)cfgmgr.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Link>
       <ModuleDefinitionFile Condition="'$(Configuration)|$(Platform)'=='Debug VS2026|x64'">dxgl-winui.def</ModuleDefinitionFile>
-      <AdditionalDependencies Condition="'$(Configuration)|$(Platform)'=='Debug VS2026|x64'">RuntimeObject.lib;User32.lib;Gdi32.lib;Shell32.lib;$(OutDir)cfgmgr.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(Configuration)|$(Platform)'=='Debug VS2026|x64'">RuntimeObject.lib;User32.lib;Gdi32.lib;Shell32.lib;Version.lib;$(OutDir)cfgmgr.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release VS2026'">
@@ -122,8 +122,8 @@
       <OptimizeReferences>true</OptimizeReferences>
       <ModuleDefinitionFile Condition="'$(Configuration)|$(Platform)'=='Release VS2026|Win32'">dxgl-winui.def</ModuleDefinitionFile>
       <ModuleDefinitionFile Condition="'$(Configuration)|$(Platform)'=='Release VS2026|x64'">dxgl-winui.def</ModuleDefinitionFile>
-      <AdditionalDependencies Condition="'$(Configuration)|$(Platform)'=='Release VS2026|Win32'">RuntimeObject.lib;User32.lib;Gdi32.lib;Shell32.lib;$(OutDir)cfgmgr.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalDependencies Condition="'$(Configuration)|$(Platform)'=='Release VS2026|x64'">RuntimeObject.lib;User32.lib;Gdi32.lib;Shell32.lib;$(OutDir)cfgmgr.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(Configuration)|$(Platform)'=='Release VS2026|Win32'">RuntimeObject.lib;User32.lib;Gdi32.lib;Shell32.lib;Version.lib;$(OutDir)cfgmgr.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(Configuration)|$(Platform)'=='Release VS2026|x64'">RuntimeObject.lib;User32.lib;Gdi32.lib;Shell32.lib;Version.lib;$(OutDir)cfgmgr.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>

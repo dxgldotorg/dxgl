@@ -1,5 +1,5 @@
 // DXGL
-// Copyright (C) 2026 William Feely
+// Copyright (C) 2026-2027 William Feely
 
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public
@@ -106,6 +106,7 @@ namespace winrt::dxglcfg_winui::implementation
 #ifdef _DEBUG
         DXGLCFGTitlebar().Subtitle(L"Debug");
 #endif
+        EnumerateAppConfigs(&cfgdata);
         MainNav().SelectedItem(MainNav().MenuItems().GetAt(0));
 
         Activate();

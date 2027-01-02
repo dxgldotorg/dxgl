@@ -1,5 +1,5 @@
 // DXGL
-// Copyright (C) 2011-2026 William Feely
+// Copyright (C) 2011-2027 William Feely
 // Portions copyright (C) 2018 Syahmi Azhar
 
 // This library is free software; you can redistribute it and/or
@@ -34,6 +34,11 @@
 #include <float.h>
 #include <stdarg.h>
 #include "inih/ini.h"
+#include "../dxglcfg/resource.h"
+
+#ifndef SHGFI_ADDOVERLAYS
+#define SHGFI_ADDOVERLAYS 0x000000020
+#endif //SHGFI_ADDOVERLAYS
 
 #ifndef GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS
 #define GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS 4
@@ -43,7 +48,9 @@ typedef LONG LSTATUS;
 #endif
 
 #ifdef _M_X64
+static const TCHAR installdir[] = _T("InstallDir_x64");
 static const TCHAR regkeyglobal[] = _T("Software\\DXGL\\Global_x64");
+static const TCHAR profilespath[] = _T("Software\\DXGL\\Profiles_x64");
 static const TCHAR regkeyprofiles[] = _T("Software\\DXGL\\Profiles_x64\\");
 static const TCHAR globalname[] = _T("Global_x64");
 static const TCHAR profilesname[] = _T("Profiles_x64\\");
@@ -51,7 +58,9 @@ static const TCHAR profilesmigratedname[] = _T("ProfilesMigrated_x64");
 static const TCHAR configversion[] = _T("Configuration Version x64");
 static const TCHAR regkeyprofilesmigrated[] = _T("Software\\DXGL\\ProfilesMigrated_x64\\");
 #else
+static const TCHAR installdir[] = _T("InstallDir");
 static const TCHAR regkeyglobal[] = _T("Software\\DXGL\\Global");
+static const TCHAR profilespath[] = _T("Software\\DXGL\\Profiles");
 static const TCHAR regkeyprofiles[] = _T("Software\\DXGL\\Profiles\\");
 static const TCHAR globalname[] = _T("Global");
 static const TCHAR profilesname[] = _T("Profiles\\");
@@ -816,7 +825,7 @@ void ReadSettings(HKEY hKey, DXGLCFG *cfg, DXGLCFG *mask, BOOL global, BOOL dll,
 		if (_RtlGetVersion)
 		{
 			osverw.dwOSVersionInfoSize = sizeof(OSVERSIONINFOW);
-			_RtlGetVersion(&osverw);
+			_RtlGetVersion((LPOSVERSIONINFOEXW)&osverw);
 			if ((osverw.dwMajorVersion >= 10) && (osverw.dwBuildNumber >= 15063))
 				cfg->Windows10CUDetected = TRUE;
 		}
@@ -2788,4 +2797,188 @@ void ReadAppINIOptions(LPCTSTR path, app_ini_options *options)
 			}
 		}
 	}
+}
+
+void EnumerateAppConfigs(CFGDATA *cfgdata)
+{
+	int i;
+	LONG error;
+	HKEY hKeyBase;
+	HKEY hKey;
+	LPTSTR keyname;
+	DWORD keysize, keysize2;
+	LPTSTR path = NULL;
+	LPTSTR regbuffer;
+	LPTSTR installpath = NULL;
+	TCHAR subkey[MAX_PATH];
+	DWORD buffersize;
+	DWORD regbuffersize;
+	SHFILEINFO fileinfo;
+	DWORD verinfosize;
+	void *verinfo;
+	BOOL hasname;
+	LPTSTR outbuffer;
+	UINT outlen;
+	TCHAR verpath[64];
+	WORD translation[2];
+	SYSTEM_INFO sysinfo;
+	cfgdata->tristate = FALSE;
+	cfgdata->maxapps = 128;
+	cfgdata->apps = (app_setting *)malloc(cfgdata->maxapps * sizeof(app_setting));
+	cfgdata->apps[0].name = (TCHAR*)malloc(7 * sizeof(TCHAR));
+	_tcscpy(cfgdata->apps[0].name, _T("Global"));
+	cfgdata->apps[0].regkey = (TCHAR*)malloc((_tcslen(globalname) + 1) * sizeof(TCHAR));
+	_tcscpy(cfgdata->apps[0].regkey, globalname);
+	GetGlobalConfigWithMask(&cfgdata->apps[0].cfg, &cfgdata->apps[0].mask, FALSE);
+	cfgdata->selectedcfg = &cfgdata->apps[0].cfg;
+	cfgdata->selectedmask = &cfgdata->apps[0].mask;
+	cfgdata->dirty = &cfgdata->apps[0].dirty;
+	cfgdata->apps[0].dirty = FALSE;
+	cfgdata->apps[0].icon = LoadIcon(GetModuleHandle(NULL), MAKEINTRESOURCE(IDI_STAR));
+	cfgdata->apps[0].icon_shared = TRUE;
+	cfgdata->apps[0].path[0] = 0;
+	// Get core count
+	GetSystemInfo(&sysinfo);
+	cfgdata->corecount = sysinfo.dwNumberOfProcessors;
+	// Check install path
+	installpath = NULL;
+	error = RegOpenKeyEx(HKEY_LOCAL_MACHINE, _T("Software\\DXGL"), 0, KEY_READ, &hKey);
+	if (error == ERROR_SUCCESS)
+	{
+		if (RegQueryValueEx(hKey, installdir, NULL, NULL, NULL, &keysize) == ERROR_SUCCESS)
+		{
+			installpath = (LPTSTR)malloc(keysize);
+			error = RegQueryValueEx(hKey, installdir, NULL, NULL, (LPBYTE)installpath, &keysize);
+			if (error != ERROR_SUCCESS)
+			{
+				free(installpath);
+				installpath = NULL;
+			}
+		}
+		RegCloseKey(hKey);
+	}
+	hKey = NULL;
+	// Add installed programs
+	cfgdata->current_app = 1;
+	cfgdata->appcount = 1;
+	regbuffersize = 1024;
+	regbuffer = (LPTSTR)malloc(regbuffersize * sizeof(TCHAR));
+	RegCreateKeyEx(HKEY_CURRENT_USER, profilespath, 0, NULL, 0, KEY_READ, NULL, &hKeyBase, NULL);
+	RegQueryInfoKey(hKeyBase, NULL, NULL, NULL, NULL, &keysize, NULL, NULL, NULL, NULL, NULL, NULL);
+	keysize++;
+	keyname = (LPTSTR)malloc(keysize * sizeof(TCHAR));
+	keysize2 = keysize;
+	i = 0;
+	while (RegEnumKeyEx(hKeyBase, i, keyname, &keysize2, NULL, NULL, NULL, NULL) == ERROR_SUCCESS)
+	{
+		keysize2 = keysize;
+		i++;
+		cfgdata->appcount++;
+		if (cfgdata->appcount > cfgdata->maxapps)
+		{
+			cfgdata->maxapps += 128;
+			cfgdata->apps = (app_setting *)realloc(cfgdata->apps, cfgdata->maxapps * sizeof(app_setting));
+		}
+		ZeroMemory(&cfgdata->apps[cfgdata->appcount - 1], sizeof(app_setting));
+		_tcscpy(subkey, keyname);
+		if (_tcsrchr(subkey, _T('-'))) *(_tcsrchr(subkey, _T('-'))) = 0;
+		error = RegOpenKeyEx(hKeyBase, keyname, 0, KEY_READ, &hKey);
+		buffersize = regbuffersize;
+		RegQueryValueEx(hKey, _T("InstallPath"), NULL, NULL, NULL, &buffersize);
+		if (buffersize > regbuffersize)
+		{
+			regbuffersize = buffersize;
+			regbuffer = (LPTSTR)realloc(regbuffer, regbuffersize);
+		}
+		buffersize = regbuffersize;
+		regbuffer[0] = 0;
+		error = RegQueryValueEx(hKey, _T("InstallPath"), NULL, NULL, (LPBYTE)regbuffer, &buffersize);
+		cfgdata->apps[cfgdata->appcount - 1].regkey = (LPTSTR)malloc((_tcslen(keyname) + 1) * sizeof(TCHAR));
+		_tcscpy(cfgdata->apps[cfgdata->appcount - 1].regkey, keyname);
+		GetConfig(&cfgdata->apps[cfgdata->appcount - 1].cfg, &cfgdata->apps[cfgdata->appcount - 1].mask, keyname);
+		cfgdata->apps[cfgdata->appcount - 1].dirty = FALSE;
+		if ((regbuffer[0] == 0) || error != ERROR_SUCCESS)
+		{
+			// Default icon
+			cfgdata->apps[cfgdata->appcount - 1].icon = LoadIcon(NULL, IDI_APPLICATION);
+			cfgdata->apps[cfgdata->appcount - 1].icon_shared = TRUE;
+			cfgdata->apps[cfgdata->appcount - 1].name = (TCHAR*)malloc((_tcslen(subkey) + 1) * sizeof(TCHAR));
+			_tcscpy(cfgdata->apps[cfgdata->appcount - 1].name, subkey);
+			continue;
+		}
+		path = (LPTSTR)malloc(((_tcslen(regbuffer) + _tcslen(subkey) + 2)) * sizeof(TCHAR));
+		_tcscpy(path, regbuffer);
+		_tcscpy(cfgdata->apps[cfgdata->appcount - 1].path, path);
+		if (installpath)
+		{
+			if (!_tcsicmp(installpath, path)) cfgdata->apps[cfgdata->appcount - 1].builtin = TRUE;
+			else cfgdata->apps[cfgdata->appcount - 1].builtin = FALSE;
+			free(installpath);
+			installpath = NULL;
+		}
+		_tcscat(path, _T("\\"));
+		_tcscat(path, subkey);
+		if (GetFileAttributes(path) == INVALID_FILE_ATTRIBUTES)
+		{
+			// Default icon
+			cfgdata->apps[cfgdata->appcount - 1].icon = LoadIcon(NULL, IDI_APPLICATION);
+			cfgdata->apps[cfgdata->appcount - 1].icon_shared = TRUE;
+			cfgdata->apps[cfgdata->appcount - 1].name = (TCHAR*)malloc((_tcslen(subkey) + 1) * sizeof(TCHAR));
+			_tcscpy(cfgdata->apps[cfgdata->appcount - 1].name, subkey);
+			free(path);
+			continue;
+		}
+		// Get exe attributes
+		error = (LONG)SHGetFileInfo(path, 0, &fileinfo, sizeof(SHFILEINFO), SHGFI_ICON | SHGFI_SMALLICON | SHGFI_ADDOVERLAYS);
+		cfgdata->apps[cfgdata->appcount - 1].icon = fileinfo.hIcon;
+		cfgdata->apps[cfgdata->appcount - 1].icon_shared = FALSE;
+		verinfosize = GetFileVersionInfoSize(path, NULL);
+		verinfo = malloc(verinfosize);
+		hasname = FALSE;
+		if (GetFileVersionInfo(path, 0, verinfosize, verinfo))
+		{
+			if (VerQueryValue(verinfo, _T("\\VarFileInfo\\Translation"), (LPVOID*)&outbuffer, &outlen))
+			{
+				memcpy(translation, outbuffer, 4);
+				_sntprintf(verpath, 64, _T("\\StringFileInfo\\%04x%04x\\FileDescription"), translation[0], translation[1]);
+				if (VerQueryValue(verinfo, verpath, (LPVOID*)&outbuffer, &outlen))
+				{
+					hasname = TRUE;
+					cfgdata->apps[cfgdata->appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
+					_tcscpy(cfgdata->apps[cfgdata->appcount - 1].name, outbuffer);
+				}
+				else
+				{
+					_sntprintf(verpath, 64, _T("\\StringFileInfo\\%04x%04x\\ProductName"), ((WORD*)outbuffer)[0], ((WORD*)outbuffer)[1]);
+					if (VerQueryValue(verinfo, verpath, (LPVOID*)&outbuffer, &outlen))
+					{
+						hasname = TRUE;
+						cfgdata->apps[cfgdata->appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
+						_tcscpy(cfgdata->apps[cfgdata->appcount - 1].name, outbuffer);
+					}
+					else
+					{
+						_sntprintf(verpath, 64, _T("\\StringFileInfo\\%04x%04x\\InternalName"), ((WORD*)outbuffer)[0], ((WORD*)outbuffer)[1]);
+						if (VerQueryValue(verinfo, verpath, (LPVOID*)&outbuffer, &outlen))
+						{
+							hasname = TRUE;
+							cfgdata->apps[cfgdata->appcount - 1].name = (LPTSTR)malloc((_tcslen(outbuffer) + 1) * sizeof(TCHAR));
+							_tcscpy(cfgdata->apps[cfgdata->appcount - 1].name, outbuffer);
+						}
+					}
+				}
+			}
+		}
+		free(path);
+		if (!hasname)
+		{
+			cfgdata->apps[cfgdata->appcount - 1].name = (LPTSTR)malloc((_tcslen(subkey) + 1) * sizeof(TCHAR));
+			_tcscpy(cfgdata->apps[cfgdata->appcount - 1].name, subkey);
+		}
+		free(verinfo);
+		RegCloseKey(hKey);
+	}
+	RegCloseKey(hKeyBase);
+	free(keyname);
+	free(regbuffer);
 }
