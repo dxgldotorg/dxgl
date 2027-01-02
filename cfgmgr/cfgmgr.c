@@ -49,7 +49,7 @@ typedef LONG LSTATUS;
 
 #ifdef _M_X64
 static const TCHAR installdir[] = _T("InstallDir_x64");
-static const TCHAR regkeyglobal[] = _T("Software\\DXGL\\Global_x64");
+const TCHAR regkeyglobal[] = _T("Software\\DXGL\\Global_x64");
 static const TCHAR profilespath[] = _T("Software\\DXGL\\Profiles_x64");
 static const TCHAR regkeyprofiles[] = _T("Software\\DXGL\\Profiles_x64\\");
 static const TCHAR globalname[] = _T("Global_x64");
@@ -59,7 +59,7 @@ static const TCHAR configversion[] = _T("Configuration Version x64");
 static const TCHAR regkeyprofilesmigrated[] = _T("Software\\DXGL\\ProfilesMigrated_x64\\");
 #else
 static const TCHAR installdir[] = _T("InstallDir");
-static const TCHAR regkeyglobal[] = _T("Software\\DXGL\\Global");
+const TCHAR regkeyglobal[] = _T("Software\\DXGL\\Global");
 static const TCHAR profilespath[] = _T("Software\\DXGL\\Profiles");
 static const TCHAR regkeyprofiles[] = _T("Software\\DXGL\\Profiles\\");
 static const TCHAR globalname[] = _T("Global");

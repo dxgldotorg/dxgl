@@ -186,12 +186,6 @@ LRESULT CALLBACK SaveDiscardHookProc(int nCode, WPARAM wParam, LPARAM lParam)
 	return CallNextHookEx(SaveDiscardHook, nCode, wParam, lParam);
 }
 
-#ifdef _M_X64
-static const TCHAR regkeyglobal[] = _T("Software\\DXGL\\Global_x64");
-#else
-static const TCHAR regkeyglobal[] = _T("Software\\DXGL\\Global");
-#endif
-
 INT_PTR CALLBACK AboutTabCallback(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
 {
 	HMODULE mod_ddraw;
@@ -289,7 +283,7 @@ _T("Notice"), MB_YESNO | MB_ICONQUESTION);
 			RegCreateKeyEx(HKEY_CURRENT_USER, regkeyglobal, 0, NULL, 0, KEY_ALL_ACCESS, NULL, &hKey, NULL);
 			if (hKey)
 			{
-				CfgWriteBool(hKey, 0, 1, _T("WinUIOptOut"));
+				CfgWriteBool(hKey, FALSE, TRUE, _T("WinUIOptOut"));
 				RegCloseKey(hKey);
 			}
 			EndDialog(hDialog, IDRETRY);

@@ -33,6 +33,7 @@ using namespace winrt::Windows::UI::Xaml::Interop;
 
 DXGLCFG currcfg;
 CFGDATA cfgdata;
+int exitcode;
 
 void (*_RunDXGLTest)(int testnum, int width, int height, int bpp, int refresh, int backbuffers, int apiver,
 	int filter, int msaa, double fps, bool fullscreen, bool resizable, BOOL is3d, BOOL softd3d, HWND parent) = NULL;
@@ -52,8 +53,9 @@ int WINAPI RunDXGLConfigWinUI(void *rundxgltest, unsigned int tab, DWORD app)
 	/*winrt::init_apartment(winrt::apartment_type::single_threaded);
 	Application::Start([](auto&&) {make<DXGLCFGApp>(); });*/
 	_RunDXGLTest = (void(*)(int, int, int, int, int, int, int, int, int, double, bool, bool, BOOL, BOOL, HWND)) rundxgltest;
+	exitcode = 0;
 	result = wWinMain(0, 0, 0, 0);
 	MddBootstrapShutdown();
 	if (result) return 0;
-	else return 1;
+	else return exitcode;
 }

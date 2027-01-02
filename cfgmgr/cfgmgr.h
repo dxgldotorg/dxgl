@@ -24,6 +24,8 @@
 extern "C" {
 #endif
 
+extern const TCHAR regkeyglobal[];
+
 typedef struct
 {
 	// [system]

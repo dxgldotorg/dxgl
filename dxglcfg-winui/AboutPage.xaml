@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
     DXGL
-    Copyright (C) 2026 William Feely
+    Copyright (C) 2026-2027 William Feely
     
     This library is free software; you can redistribute it an/or
     modify it under the terms of the GNU Lesser General Pulic
@@ -102,7 +102,7 @@
                         </StackPanel>
                     </local:SettingsCardControl>
                     <local:SettingsCardControl Description="Opt out of the redesign of DXGL Config and return to the classic version.  You may opt in later if you change your mind." Header="Opt out of the WinUI redesign">
-                        <Button Name="dxglcfg_WinUIOptOut" Content="Opt out" />
+                        <Button Name="dxglcfg_WinUIOptOut" Content="Opt out" Click="dxglcfg_WinUIOptOut_Click"/>
                     </local:SettingsCardControl>
                 </StackPanel>
             </Border>
